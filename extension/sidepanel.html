@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Upload Helper</title>
+<link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+<header>
+  <div class="row">
+    <h1>Upload Helper</h1>
+    <span id="progress" class="muted"></span>
+  </div>
+  <div class="row folder">
+    <span id="folderName" class="muted">Chưa chọn thư mục video</span>
+    <button id="pickFolder" class="copy">Chọn thư mục</button>
+  </div>
+  <div id="state" class="detect">Mở tab YouTube Studio (studio.youtube.com).</div>
+  <input id="search" type="search" placeholder="Tìm video…">
+  <div class="filters">
+    <label><input type="checkbox" id="hideDone"> Ẩn video đã đăng</label>
+  </div>
+</header>
+
+<main id="list"></main>
+
+<section id="batch">
+  <div class="row">
+    <b>Đăng hàng loạt</b>
+    <span><button id="pickAll" class="link">Chọn tất cả chưa đăng</button> · <button id="pickNone" class="link">Bỏ chọn</button></span>
+  </div>
+  <div id="pickedCount" class="muted"></div>
+  <div class="row delays">
+    <span>Nghỉ giữa video</span>
+    <span><input id="delayMin" type="number" min="10" value="60">–<input id="delayMax" type="number" min="10" value="150"> giây</span>
+  </div>
+  <div class="row">
+    <button id="batchStart" class="primary grow">▶▶ Đăng hàng loạt (Không công khai)</button>
+    <button id="batchStop" class="secondary" hidden>■ Dừng</button>
+  </div>
+  <div id="batchNow" class="muted"></div>
+  <div id="batchLog"></div>
+</section>
+
+<section id="detail" hidden>
+  <div class="row">
+    <b id="dSlug"></b>
+    <label class="done"><input type="checkbox" id="dDone"> Đã đăng</label>
+  </div>
+  <div class="field">
+    <div class="row"><span class="label">Tiêu đề <span id="tLen" class="muted"></span></span><button class="copy" data-k="title">Copy</button></div>
+    <div id="dTitle" class="box"></div>
+  </div>
+  <div class="field">
+    <div class="row"><span class="label">Mô tả</span><button class="copy" data-k="description">Copy</button></div>
+    <div id="dDesc" class="box desc"></div>
+  </div>
+  <label class="auto"><input type="checkbox" id="autoFinish" checked> Tự hoàn thành (Không công khai)</label>
+  <button id="upload" class="primary">▶ Bắt đầu</button>
+  <button id="fill" class="secondary">Điền lại (không tải file)</button>
+  <div id="status" class="status"></div>
+</section>
+
+<footer>
+  <label class="link">Nhập danh sách .json<input type="file" id="file" accept=".json,application/json" hidden></label>
+  <button id="reset" class="link">Dùng danh sách mặc định</button>
+</footer>
+<script src="sidepanel.js"></script>
+</body></html>
