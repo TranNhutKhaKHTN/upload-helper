@@ -18,6 +18,24 @@ Chrome extension (Side Panel) giúp đăng video lên YouTube Studio nhanh hơn:
    Hàng loạt: tích chọn video → **▶▶ Đăng hàng loạt**.
 4. Bỏ tích **Tự hoàn thành** nếu muốn tự kiểm tra và bấm Lưu.
 
+## Đăng lên Facebook (Reels)
+
+Chọn tab **Facebook** ở đầu thanh bên. Extension thao tác trên giao diện `facebook.com/reels/create` giống như với YouTube Studio.
+
+1. Mở một tab `facebook.com` và đăng nhập. Muốn đăng lên Page thì chuyển sang trang cá nhân của Page trước.
+2. Chọn video rồi bấm **▶ Bắt đầu**. Extension tự mở trang tạo thước phim, gắn file, bấm **Tiếp** và điền mô tả.
+3. Nếu tích **Tự bấm Đăng**, extension bấm luôn nút **Đăng** (công khai). Nếu bỏ tích, bạn tự kiểm tra rồi tự bấm Đăng.
+4. **Đăng hàng loạt** dùng trang *Bảng điều khiển chuyên nghiệp → Tải lên hàng loạt* (`facebook.com/professional_dashboard/bulk_upload/`):
+   - extension mở trang này, gắn tất cả video đã tích **trong một lần**, rồi tìm khung của từng video theo tên file để điền tiêu đề (nếu có ô tiêu đề) và mô tả;
+   - **không** tự bấm Đăng / Lên lịch: bạn tự kiểm tra rồi tự bấm trên Facebook;
+   - video điền xong được đánh dấu "Đã đăng"; bỏ tích nếu bạn không đăng video đó;
+   - nếu điền sai hoặc không điền được, bấm **Copy thông tin trang** trong thanh bên và gửi cho Claude để sửa lại cách tìm ô.
+   Tab Facebook phải là tab đang xem khi bấm.
+
+- Mô tả gồm tiêu đề (đã bỏ hashtag) và mô tả, đã bỏ `#shorts`. Muốn viết riêng cho Facebook thì thêm trường `fb_description` vào `videos.json`.
+- Trạng thái "đã đăng" được lưu riêng cho YouTube và Facebook.
+- Giao diện Facebook dùng class bị mã hóa, nên extension tìm nút theo chữ hiển thị / aria-label (Tiếp/Next, Đăng/Publish/Chia sẻ/Share). Nếu Facebook đổi giao diện, bấm nút **Copy** cạnh "Mô tả Facebook" để dán thủ công.
+
 ## Danh sách video
 
 Extension đọc `extension/videos.json`:
@@ -34,6 +52,7 @@ Extension đọc `extension/videos.json`:
 | File | Vai trò |
 |---|---|
 | `extension/sidepanel.*` | Giao diện thanh bên, đọc thư mục video, điều phối đăng đơn / hàng loạt |
+| `extension/fb-content.js` | Chạy trên facebook.com: gắn file vào trang tạo thước phim, bấm Tiếp, điền mô tả, (tùy chọn) bấm Đăng |
 | `extension/content.js` | Chạy trong YouTube Studio: mở hộp thoại, gắn file, điền, Tiếp → Không công khai → Lưu |
 | `extension/background.js` | Mở thanh bên khi bấm biểu tượng |
 | `make_metadata.py` | Sinh tiêu đề `<tiêu đề> \| Tâm Linh Dân Gian #hashtag` và mô tả |

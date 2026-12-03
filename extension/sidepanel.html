@@ -10,11 +10,21 @@
     <h1>Upload Helper</h1>
     <span id="progress" class="muted"></span>
   </div>
+  <div class="tabs">
+    <button class="tab" data-p="yt">YouTube</button>
+    <button class="tab" data-p="fb">Facebook</button>
+  </div>
   <div class="row folder">
     <span id="folderName" class="muted">Chưa chọn thư mục video</span>
     <button id="pickFolder" class="copy">Chọn thư mục</button>
   </div>
   <div id="state" class="detect">Mở tab YouTube Studio (studio.youtube.com).</div>
+  <div id="fbBox" class="fbbox" hidden>
+    Đăng thước phim qua trang <b>facebook.com/reels/create</b> bằng tài khoản đang đăng nhập.
+    Muốn đăng lên Page: chuyển sang trang cá nhân của Page trên Facebook trước.
+    <b>Đăng hàng loạt</b> dùng trang Bảng điều khiển chuyên nghiệp → Tải lên hàng loạt; bạn tự bấm Đăng / Lên lịch.
+    <div class="row"><span></span><button id="fbDump" class="link">Copy thông tin trang (gửi Claude khi lỗi)</button></div>
+  </div>
   <input id="search" type="search" placeholder="Tìm video…">
   <div class="filters">
     <label><input type="checkbox" id="hideDone"> Ẩn video đã đăng</label>
@@ -34,7 +44,7 @@
     <span><input id="delayMin" type="number" min="10" value="60">–<input id="delayMax" type="number" min="10" value="150"> giây</span>
   </div>
   <div class="row">
-    <button id="batchStart" class="primary grow">▶▶ Đăng hàng loạt (Không công khai)</button>
+    <button id="batchStart" class="primary grow">▶▶ Đăng hàng loạt</button>
     <button id="batchStop" class="secondary" hidden>■ Dừng</button>
   </div>
   <div id="batchNow" class="muted"></div>
@@ -54,7 +64,11 @@
     <div class="row"><span class="label">Mô tả</span><button class="copy" data-k="description">Copy</button></div>
     <div id="dDesc" class="box desc"></div>
   </div>
-  <label class="auto"><input type="checkbox" id="autoFinish" checked> Tự hoàn thành (Không công khai)</label>
+  <div id="dCaption" class="field" hidden>
+    <div class="row"><span class="label">Mô tả Facebook</span><button class="copy" data-k="fbCaption">Copy</button></div>
+    <div id="dFbText" class="box desc"></div>
+  </div>
+  <label id="autoWrap" class="auto"><input type="checkbox" id="autoFinish" checked> <span id="autoText">Tự hoàn thành (Không công khai)</span></label>
   <button id="upload" class="primary">▶ Bắt đầu</button>
   <button id="fill" class="secondary">Điền lại (không tải file)</button>
   <div id="status" class="status"></div>

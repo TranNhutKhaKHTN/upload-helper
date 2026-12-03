@@ -1,10 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Upload Helper – Tâm linh Shorts",
-  "version": "0.6.0",
-  "description": "Thanh bên giúp điền tiêu đề, mô tả, hashtag khi đăng video. Người dùng tự bấm Đăng / Lên lịch.",
+  "version": "0.7.0",
+  "description": "Thanh bên giúp đăng video lên YouTube Studio và Facebook Reels.",
   "permissions": ["storage", "sidePanel"],
-  "host_permissions": ["https://studio.youtube.com/*"],
+  "host_permissions": [
+    "https://studio.youtube.com/*",
+    "https://www.facebook.com/*",
+    "https://web.facebook.com/*"
+  ],
   "background": { "service_worker": "background.js" },
   "action": { "default_title": "Mở Upload Helper" },
   "side_panel": { "default_path": "sidepanel.html" },
@@ -12,6 +16,11 @@
     {
       "matches": ["https://studio.youtube.com/*"],
       "js": ["content.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://www.facebook.com/*", "https://web.facebook.com/*"],
+      "js": ["fb-content.js"],
       "run_at": "document_idle"
     }
   ]
