@@ -1,58 +1,118 @@
-# youtube-helper
+<p align="center"><img src="docs/logo-512.png" width="112" alt="Upload Helper"></p>
 
-Chrome extension (Side Panel) giúp đăng video lên YouTube Studio nhanh hơn: chọn video trong thanh bên → extension tự mở hộp thoại tải lên, đưa file vào, điền tiêu đề / mô tả / "Không dành cho trẻ em", và (tùy chọn) lưu ở chế độ **Không công khai**. Có chế độ đăng hàng loạt với thời gian nghỉ ngẫu nhiên giữa các video.
+<h1 align="center">Upload Helper</h1>
 
-> ⚠️ Tự động thao tác trên giao diện YouTube Studio không nằm trong API chính thức. Hãy đăng ít video mỗi lần, để chế độ Không công khai và tự kiểm tra trước khi công khai.
+<p align="center">Extension Chrome <b>miễn phí</b> giúp đăng hàng loạt video lên <b>YouTube Studio</b> và <b>Facebook Reels</b>.<br>
+Chỉ cần một thư mục video và một file <code>videos.json</code>. Không cần API key, không qua server nào.</p>
 
-## Cài đặt
+---
 
-1. Mở `chrome://extensions`, bật **Developer mode**.
-2. **Load unpacked** → chọn thư mục `extension/`.
-3. Ghim extension, bấm biểu tượng để mở thanh bên.
+## 🚀 Cách nhanh nhất: nhờ AI của bạn
 
-## Sử dụng
+Dán đoạn sau cho Claude Code, Codex, Cursor hoặc trợ lý AI bạn đang dùng:
 
-1. Trong thanh bên bấm **Chọn thư mục** → chọn thư mục chứa các file `.mp4`.
-2. Mở tab `studio.youtube.com`.
-3. Một video: chọn video → **▶ Bắt đầu**.
-   Hàng loạt: tích chọn video → **▶▶ Đăng hàng loạt**.
-4. Bỏ tích **Tự hoàn thành** nếu muốn tự kiểm tra và bấm Lưu.
-
-## Đăng lên Facebook (Reels)
-
-Chọn tab **Facebook** ở đầu thanh bên. Extension thao tác trên giao diện `facebook.com/reels/create` giống như với YouTube Studio.
-
-1. Mở một tab `facebook.com` và đăng nhập. Muốn đăng lên Page thì chuyển sang trang cá nhân của Page trước.
-2. Chọn video rồi bấm **▶ Bắt đầu**. Extension tự mở trang tạo thước phim, gắn file, bấm **Tiếp** và điền mô tả.
-3. Nếu tích **Tự bấm Đăng**, extension bấm luôn nút **Đăng** (công khai). Nếu bỏ tích, bạn tự kiểm tra rồi tự bấm Đăng.
-4. **Đăng hàng loạt** dùng trang *Bảng điều khiển chuyên nghiệp → Tải lên hàng loạt* (`facebook.com/professional_dashboard/bulk_upload/`):
-   - extension mở trang này, gắn tất cả video đã tích **trong một lần**, rồi tìm khung của từng video theo tên file để điền tiêu đề (nếu có ô tiêu đề) và mô tả;
-   - **không** tự bấm Đăng / Lên lịch: bạn tự kiểm tra rồi tự bấm trên Facebook;
-   - video điền xong được đánh dấu "Đã đăng"; bỏ tích nếu bạn không đăng video đó;
-   - nếu điền sai hoặc không điền được, bấm **Copy thông tin trang** trong thanh bên và gửi cho Claude để sửa lại cách tìm ô.
-   Tab Facebook phải là tab đang xem khi bấm.
-
-- Mô tả gồm tiêu đề (đã bỏ hashtag) và mô tả, đã bỏ `#shorts`. Muốn viết riêng cho Facebook thì thêm trường `fb_description` vào `videos.json`.
-- Trạng thái "đã đăng" được lưu riêng cho YouTube và Facebook.
-- Giao diện Facebook dùng class bị mã hóa, nên extension tìm nút theo chữ hiển thị / aria-label (Tiếp/Next, Đăng/Publish/Chia sẻ/Share). Nếu Facebook đổi giao diện, bấm nút **Copy** cạnh "Mô tả Facebook" để dán thủ công.
-
-## Danh sách video
-
-Extension đọc `extension/videos.json`:
-
-```json
-[{ "slug": "01-ten-video", "file": "01-ten-video.mp4", "title": "…", "description": "…", "hashtags": "…" }]
+```text
+Cài giúp tôi extension này: https://github.com/TranNhutKhaKHTN/youtube-helper
+Đọc AGENTS.md trong repo rồi làm theo. Video của tôi nằm ở thư mục: <đường dẫn thư mục video>
+Kênh của tôi nói về: <chủ đề>
 ```
 
-- `make_metadata.py` sinh `extension/videos.json` và `videos.csv` từ kịch bản (`../_work/topics*.json`).
-- Có thể nhập file `.json` khác ngay trong thanh bên (**Nhập danh sách .json**).
+AI sẽ tải repo, hướng dẫn bạn bấm cài, hỏi vài câu về kênh, rồi viết tiêu đề và mô tả cho từng video vào `videos.json`.
+Phần của bạn chỉ là bấm **Load unpacked** một lần, sau đó bấm **Đăng hàng loạt**.
 
-## Cấu trúc
+## ✨ Làm được gì
 
-| File | Vai trò |
+<img src="docs/screenshot.png" width="340" align="right" alt="Thanh bên Upload Helper">
+
+- **YouTube:** tự mở hộp thoại tải lên, gắn file, điền tiêu đề / mô tả, chọn "Không dành cho trẻ em", lưu ở chế độ
+  **Không công khai** (hoặc Riêng tư / Công khai).
+- **Facebook Reels:** đăng từng video, hoặc gắn nhiều video cùng lúc ở trang *Tải lên hàng loạt* và tự điền mô tả.
+- **Đăng hàng loạt** với thời gian nghỉ ngẫu nhiên giữa các video. Gặp lỗi thì dừng lại để bạn kiểm tra.
+- Nhớ video nào đã đăng, tách riêng cho YouTube và Facebook.
+- Dữ liệu ở lại trên máy bạn, extension không gửi đi đâu cả.
+
+## 🛠 Cài thủ công (3 bước)
+
+1. Tải repo về: nút **Code → Download ZIP** rồi giải nén, hoặc lấy file zip ở mục [Releases](../../releases).
+2. Mở `chrome://extensions` → bật **Developer mode** → **Load unpacked** → chọn thư mục `extension/`.
+3. Ghim extension, bấm logo để mở thanh bên.
+
+Dùng được trên Chrome, Edge, Brave, Cốc Cốc (bản 114 trở lên).
+
+## 📂 Chuẩn bị video
+
+Đặt các file video và một file `videos.json` vào chung một thư mục:
+
+```
+my-shorts/
+├── 01-vi-sao-bau-troi-mau-xanh.mp4
+├── 02-vi-sao-bien-man.mp4
+└── videos.json
+```
+
+```json
+[
+  {
+    "slug": "01-vi-sao-bau-troi-mau-xanh",
+    "file": "01-vi-sao-bau-troi-mau-xanh.mp4",
+    "title": "Vì Sao Bầu Trời Màu Xanh? | Khoa Học Đời Thường #Shorts",
+    "description": "Ánh sáng mặt trời có đủ mọi màu…\n\n#khoahoc #shorts",
+    "fb_description": "(tuỳ chọn) mô tả riêng cho Facebook"
+  }
+]
+```
+
+Chỉ trường `file` là bắt buộc; thiếu `title` thì extension lấy tên file. Chưa có `videos.json` thì extension vẫn liệt kê mọi
+video trong thư mục. Chi tiết xem [`videos.schema.json`](videos.schema.json) và [`examples/`](examples/).
+
+Có Node.js thì dùng thêm hai lệnh sau:
+
+```bash
+node scripts/init-videos-json.mjs ~/Videos/my-shorts   # tạo khung videos.json từ tên file
+node scripts/validate.mjs ~/Videos/my-shorts           # kiểm tra trước khi đăng
+```
+
+## ▶️ Đăng video
+
+1. Mở tab `studio.youtube.com` (hoặc `facebook.com`) và đăng nhập đúng kênh hoặc Page.
+2. Trong thanh bên bấm **Chọn thư mục** và chọn thư mục video.
+3. Đăng thử 1 video bằng nút ⬆ trên thẻ video. Thấy ổn thì tích chọn nhiều video và bấm **Đăng hàng loạt**.
+
+Thanh bên tự chuyển giữa chế độ YouTube và Facebook theo tab bạn đang mở. Hướng dẫn chi tiết có ngay trong extension: bấm nút **?** trên thanh bên.
+
+## ❓ Hỏi đáp
+
+| Gặp chuyện gì | Làm gì |
 |---|---|
-| `extension/sidepanel.*` | Giao diện thanh bên, đọc thư mục video, điều phối đăng đơn / hàng loạt |
-| `extension/fb-content.js` | Chạy trên facebook.com: gắn file vào trang tạo thước phim, bấm Tiếp, điền mô tả, (tùy chọn) bấm Đăng |
-| `extension/content.js` | Chạy trong YouTube Studio: mở hộp thoại, gắn file, điền, Tiếp → Không công khai → Lưu |
-| `extension/background.js` | Mở thanh bên khi bấm biểu tượng |
-| `make_metadata.py` | Sinh tiêu đề `<tiêu đề> \| Tâm Linh Dân Gian #hashtag` và mô tả |
+| "Tải lại trang … rồi thử lại" | Tải lại tab YouTube Studio hoặc Facebook |
+| "Không thấy file … trong thư mục" | Tên `file` trong `videos.json` chưa trùng với tên file thật |
+| Hộp "Cho phép đọc thư mục video" khi bấm đăng | Bấm **Cho phép**. Chrome hỏi lại quyền sau mỗi lần khởi động |
+| Sửa `videos.json` mà danh sách không đổi | Bấm vào thanh bên để extension đọc lại, hoặc bấm **Đổi** và chọn lại thư mục |
+| Đăng nhầm, muốn đăng lại | Nút ↺ trên thẻ video |
+| Kênh có nhiều tài khoản thương hiệu | Chuyển sang đúng kênh trong YouTube Studio trước khi bấm đăng |
+| Facebook: muốn đăng lên Page | Chuyển sang trang cá nhân của Page trên Facebook trước |
+| Extension không bấm được nút nào (YouTube/Facebook đổi giao diện) | Bấm **Copy thông tin trang (gửi AI khi lỗi)** ở chân thanh bên, dán cho AI kèm repo này để AI sửa |
+
+## ⚠️ Lưu ý quan trọng
+
+Extension thao tác trên giao diện web giống như bạn tự bấm. Đây **không phải API chính thức** của YouTube hay Facebook,
+nên tự động hoá có thể vi phạm điều khoản sử dụng của họ. Hãy dùng có chừng mực:
+
+- Mỗi lần chỉ đăng **5–10 video**, giữ khoảng nghỉ mặc định (60–150 giây).
+- Để chế độ **Không công khai**, kiểm tra lại rồi mới công khai.
+- Chỉ đăng nội dung bạn sở hữu bản quyền.
+
+Bạn tự chịu trách nhiệm với tài khoản của mình. Phần mềm được cung cấp "nguyên trạng" theo giấy phép [MIT](LICENSE).
+
+## ☕ Ủng hộ nhà phát triển
+
+Upload Helper miễn phí. Nếu nó giúp bạn tiết kiệm thời gian, có thể mời mình ly cà phê tuỳ tâm. Trong extension, bấm **☕ Gửi cà phê** ở cuối thanh bên, hoặc quét mã dưới đây:
+
+<p><img src="docs/donate-qr.png" width="260" alt="VietQR – VietinBank 109883608362 – TRAN NHUT KHA"></p>
+
+VietinBank · **109883608362** · TRAN NHUT KHA
+
+## 🤝 Đóng góp
+
+Khi YouTube hoặc Facebook đổi giao diện, mọi người có thể gửi Issue (kèm đoạn "Copy thông tin trang") hoặc Pull Request.
+Kiến trúc và quy tắc sửa code có trong [`AGENTS.md`](AGENTS.md). Lịch sử phiên bản xem ở [`CHANGELOG.md`](CHANGELOG.md).

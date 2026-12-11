@@ -209,7 +209,7 @@
           await sleep(400);
         }
       } else {
-        warn = ` Có ${boxes.length} ô mô tả cho ${files.length} video nên không ghép được — hãy dán thủ công (nút Copy) và gửi “Copy thông tin trang” cho Claude.`;
+        warn = ` Có ${boxes.length} ô mô tả cho ${files.length} video nên không ghép được — hãy dán thủ công (nút Copy) và gửi “Copy thông tin trang” cho AI của bạn.`;
         files.forEach((f) => results.push({ name: f.name, ok: false, did: [] }));
       }
     }

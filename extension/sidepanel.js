@@ -19,7 +19,10 @@ let batchRunning = false;
 let stopRequested = false;
 
 const norm = (s) => (s || "").trim().toLowerCase();
-const num = (slug) => slug.split("-")[0];
+// Short label on each card: leading number of the slug ("07-abc" → "07"), else the position in the list.
+const num = (slug) => (/^\d+/.exec(slug) || [String(videos.findIndex((v) => v.slug === slug) + 1)])[0];
+const VIDEO_RE = /\.(mp4|mov|m4v|webm)$/i;
+const PRIVACY = { UNLISTED: "Không công khai", PRIVATE: "Riêng tư", PUBLIC: "Công khai" };
 const CHUNK = 4 * 1024 * 1024; // bytes per message
 
 // ---------- folder handle persisted in IndexedDB ----------
@@ -42,21 +45,51 @@ async function kv(key, value) {
   });
 }
 
-async function ensureFolderPermission() {
-  if (!dirHandle) return false;
-  if ((await dirHandle.queryPermission({ mode: "read" })) === "granted") return true;
-  return (await dirHandle.requestPermission({ mode: "read" })) === "granted";
-}
+const hasFolderPermission = async () =>
+  !!dirHandle && (await dirHandle.queryPermission({ mode: "read" }).catch(() => "denied")) === "granted";
+// Kept for uploadOne: by then askPermission() has already run, so this only re-checks.
+const ensureFolderPermission = hasFolderPermission;
 
-$("pickFolder").onclick = async () => {
+// Chrome drops folder read access after a restart and only re-grants it on a user click.
+// askPermission() resolves true right away if access is still there; otherwise it opens the
+// permission modal and resolves when the user allows (true) or dismisses it (false).
+let permResolve = null;
+async function askPermission() {
+  if (!dirHandle) return false;
+  if (await hasFolderPermission()) return true;
+  $("permName").textContent = dirHandle.name;
+  $("permMsg").textContent = "";
+  $("perm").hidden = false;
+  return new Promise((res) => { permResolve = res; });
+}
+function closePerm(ok) {
+  $("perm").hidden = true;
+  const r = permResolve; permResolve = null;
+  if (r) r(ok);
+}
+$("permAllow").onclick = async () => {
+  const st = await dirHandle.requestPermission({ mode: "read" }).catch(() => "denied");
+  if (st !== "granted") { $("permMsg").textContent = "Chrome chưa cấp quyền. Bấm “Cho phép” lần nữa và chọn “Xem tệp / Cho phép”."; return; }
+  await refreshList();
+  render();
+  closePerm(true);
+};
+$("permOther").onclick = () => { closePerm(false); pickFolder(); };
+$("permClose").onclick = () => closePerm(false);
+$("perm").onclick = (e) => { if (e.target === $("perm")) closePerm(false); };
+
+$("pickFolder").onclick = () => pickFolder();
+async function pickFolder() {
   try {
     dirHandle = await window.showDirectoryPicker({ id: "videos", mode: "read" });
     await kv("dir", dirHandle);
     showFolder();
+    await refreshList();
+    render();
   } catch (e) {
     if (e.name !== "AbortError") setStatus("Không chọn được thư mục: " + e.message, "err");
   }
-};
+}
 
 function showFolder() {
   $("folderName").textContent = dirHandle ? "📁 " + dirHandle.name : "Chưa chọn thư mục video";
@@ -65,17 +98,97 @@ function showFolder() {
 
 // ---------- data ----------
 async function load() {
-  const st = await chrome.storage.local.get(["customVideos", "done", "doneFb", "platform"]);
+  const st = await chrome.storage.local.get(["done", "doneFb", "platform", "settings"]);
+  chrome.storage.local.remove("customVideos"); // left over from ≤0.8 "Nhập danh sách .json"
   platform = st.platform === "fb" ? "fb" : "yt";
   done = st[doneKey()] || {};
-  videos = Array.isArray(st.customVideos) && st.customVideos.length
-    ? st.customVideos
-    : await (await fetch(chrome.runtime.getURL("videos.json"))).json();
+  applySettings(st.settings || {});
   dirHandle = (await kv("dir").catch(() => null)) || null;
   showFolder();
+  await refreshList();
   showPlatform();
   render();
 }
+
+// Where the video list comes from, first match wins:
+//   1. videos.json inside the chosen video folder (what an AI assistant generates)
+//   2. extension/videos.json bundled with the extension (optional, git-ignored)
+//   3. every video file in the folder, titled by file name
+// Without read access (after a Chrome restart) the last list read from the same folder is shown;
+// it is re-read for real once the user allows access when uploading.
+async function refreshList() {
+  const folderOk = await hasFolderPermission();
+  let list = null, src = "";
+  if (folderOk) {
+    try {
+      list = await readFolderJson();
+      if (list) src = `videos.json trong 📁 ${dirHandle.name}`;
+    } catch (e) { setStatus(`videos.json trong thư mục bị lỗi: ${e.message}`, "err"); }
+  } else if (dirHandle) {
+    const { listCache } = await chrome.storage.local.get("listCache");
+    if (listCache && listCache.folder === dirHandle.name && Array.isArray(listCache.list)) { list = listCache.list; src = listCache.src; }
+  }
+  if (!list) {
+    const bundled = await fetch(chrome.runtime.getURL("videos.json")).then((r) => r.json()).catch(() => null);
+    if (Array.isArray(bundled) && bundled.length) { list = bundled; src = "videos.json đi kèm extension"; }
+  }
+  if (!list && folderOk) {
+    list = await listFolderVideos();
+    src = `${list.length} file video trong thư mục (chưa có videos.json, tiêu đề lấy theo tên file)`;
+  }
+  videos = normalize(list || []);
+  if (folderOk && list) chrome.storage.local.set({ listCache: { folder: dirHandle.name, src, list } });
+  const el = $("source");
+  el.onclick = null; el.style.cursor = "";
+  if (dirHandle && !folderOk && !videos.length) {
+    el.textContent = "📁 Cần cấp quyền đọc thư mục để hiện danh sách. Bấm vào đây.";
+    el.style.cursor = "pointer";
+    el.onclick = () => askPermission();
+  } else {
+    el.textContent = videos.length ? "Danh sách: " + src : "Chưa có video. Bấm “Chọn thư mục” và chọn thư mục chứa file .mp4 (kèm videos.json nếu có).";
+  }
+}
+
+async function readFolderJson() {
+  let fh;
+  try { fh = await dirHandle.getFileHandle("videos.json"); } catch { return null; }
+  const data = JSON.parse(await (await fh.getFile()).text());
+  if (!Array.isArray(data)) throw new Error("phải là một mảng [ … ]");
+  return data;
+}
+
+async function listFolderVideos() {
+  const out = [];
+  for await (const h of dirHandle.values()) if (h.kind === "file" && VIDEO_RE.test(h.name)) out.push({ file: h.name });
+  return out.sort((a, b) => a.file.localeCompare(b.file, undefined, { numeric: true }));
+}
+
+// Fill in missing fields so a minimal entry like { "file": "a.mp4" } still works.
+function normalize(list) {
+  const seen = new Set();
+  return list.filter((v) => v && typeof v.file === "string" && v.file.trim()).map((v) => {
+    const base = v.file.replace(VIDEO_RE, "");
+    let slug = String(v.slug || base);
+    while (seen.has(slug)) slug += "-2";
+    seen.add(slug);
+    return { ...v, slug, title: String(v.title || base), description: String(v.description || "") };
+  });
+}
+
+// ---------- settings (persisted) ----------
+function applySettings(s) {
+  $("privacy").value = PRIVACY[s.privacy] ? s.privacy : "UNLISTED";
+  if (s.delayMin) $("delayMin").value = s.delayMin;
+  if (s.delayMax) $("delayMax").value = s.delayMax;
+}
+function saveSettings() {
+  return chrome.storage.local.set({ settings: { privacy: $("privacy").value, delayMin: +$("delayMin").value, delayMax: +$("delayMax").value } });
+}
+$("privacy").onchange = () => {
+  if ($("privacy").value === "PUBLIC" && !confirm("Video sẽ được đăng CÔNG KHAI ngay, bạn sẽ không kịp kiểm tra trước.\nTiếp tục?")) $("privacy").value = "UNLISTED";
+  saveSettings(); showPlatform();
+};
+$("delayMin").onchange = $("delayMax").onchange = saveSettings;
 
 function render() {
   const q = norm($("search").value);
@@ -133,25 +246,9 @@ async function followActiveTab() {
   if (site && site !== platform) await switchPlatform(site);
 }
 
+// Runs every 1.5s: keep the panel on the platform of the active tab (YouTube Studio ↔ Facebook).
 async function pollState() {
   await followActiveTab();
-  const box = $("state");
-  if (platform === "fb") {
-    const tab = await studioTab().catch(() => null);
-    const st = tab ? await send(tab, { type: "status" }).catch(() => null) : null;
-    if (!tab) { box.textContent = "Mở tab facebook.com (đã đăng nhập đúng trang cá nhân / Page muốn đăng)."; box.className = "detect"; }
-    else if (!st) { box.textContent = "Tải lại trang Facebook để kết nối extension."; box.className = "detect"; }
-    else if (st.caption) { box.textContent = "Đang ở bước nhập mô tả thước phim."; box.className = "detect ok"; }
-    else { box.textContent = "Sẵn sàng: chọn video rồi bấm “Bắt đầu” — extension sẽ tự mở trang tạo thước phim."; box.className = "detect ok"; }
-    return;
-  }
-  const tab = await studioTab().catch(() => null);
-  const st = tab ? await send(tab, { type: "status" }).catch(() => null) : null;
-  if (!tab) { box.textContent = "Mở tab YouTube Studio (studio.youtube.com)."; box.className = "detect"; }
-  else if (!st) { box.textContent = "Tải lại trang YouTube Studio để kết nối extension."; box.className = "detect"; }
-  else if (st.details) { box.textContent = "Đang ở màn hình nhập thông tin video."; box.className = "detect ok"; }
-  else if (st.dialog) { box.textContent = "Hộp thoại tải lên đang mở. Chọn video rồi bấm “Bắt đầu”."; box.className = "detect ok"; }
-  else { box.textContent = "Sẵn sàng: chọn video rồi bấm “Bắt đầu”."; box.className = "detect ok"; }
 }
 
 function toBase64(bytes) {
@@ -194,7 +291,7 @@ async function uploadOne(v, tab, autoFinish, log) {
   }
   const site = platform === "fb" ? "Facebook" : "YouTube";
   log(autoFinish ? `${site} đang nhận file, điền thông tin và ${platform === "fb" ? "đăng" : "lưu"}…` : `Đang chờ ${site} nhận file…`);
-  const r = await send(tab, { type: "upload", id, name: file.name, mime: file.type, video: v, autoFinish });
+  const r = await send(tab, { type: "upload", id, name: file.name, mime: file.type, video: v, autoFinish, privacy: $("privacy").value });
   if (!r.ok) throw new Error(r.msg);
   if (r.finished) await markDone(v);
   return r;
@@ -208,12 +305,12 @@ async function openFbComposer(tab, oldLoadId, url = FB_CREATE) {
     const st = await send(tab, { type: "status" }).catch(() => null);
     if (st && st.loadId !== oldLoadId && st.input) return st;
   }
-  throw new Error("Không thấy ô tải video trên trang tạo thước phim. Bạn đã đăng nhập Facebook chưa?");
+  throw new Error("Không mở được trang tải video của Facebook. Kiểm tra đã đăng nhập chưa; muốn đăng lên Page thì chuyển sang Page trước rồi thử lại.");
 }
 
 function preflight(tab) {
-  if (!tab && platform === "yt") return "Hãy mở tab YouTube Studio, hoặc mở tab facebook.com để đăng lên Facebook.";
-  if (!tab) return `Hãy mở tab ${platform === "fb" ? "facebook.com" : "YouTube Studio"}.`;
+  if (!tab && platform === "fb") return "Chưa thấy tab Facebook. Mở facebook.com, đăng nhập (muốn đăng lên Page thì chuyển sang Page trước) rồi bấm lại.";
+  if (!tab) return "Chưa thấy tab YouTube Studio. Mở studio.youtube.com, đăng nhập đúng kênh rồi bấm lại (hoặc mở tab facebook.com để đăng lên Facebook).";
   if (!dirHandle) return "Bấm “Chọn thư mục” và chọn thư mục chứa video trước.";
   return null;
 }
@@ -231,6 +328,8 @@ async function uploadSingle(v) {
   const tab = await studioTab();
   const err = preflight(tab);
   if (err) return setStatus(err, "err");
+  if (!(await askPermission())) return setStatus("Chưa cấp quyền đọc thư mục nên chưa đăng.", "err");
+  v = videos.find((x) => x.slug === v.slug) || v; // list was re-read after permission was granted
   selected = v.slug;
   setBusy(true);
   try {
@@ -291,7 +390,7 @@ $("batchStart").onclick = async () => {
   const tab = await studioTab();
   const err = preflight(tab);
   if (err) return batchLog(err, "err");
-  if (!(await ensureFolderPermission())) return batchLog("Chưa được cấp quyền đọc thư mục.", "err");
+  if (!(await askPermission())) return batchLog("Chưa cấp quyền đọc thư mục nên chưa đăng.", "err");
   const queue = videos.filter((v) => picked.has(v.slug) && !done[v.slug]);
   if (platform === "fb") return fbBulk(queue, tab);
   const minD = Math.max(10, +$("delayMin").value || 60), maxD = Math.max(minD, +$("delayMax").value || 120);
@@ -352,7 +451,7 @@ async function fbBulk(queue, tab) {
     }
     await chrome.storage.local.set({ [doneKey()]: done });
     batchLog(r.msg + " Video điền xong đã được đánh dấu “Đã đăng” — bỏ tích nếu bạn không đăng.", "ok");
-    if (r.results.some((x) => !x.ok)) batchLog("Nếu điền lỗi: bấm “Copy thông tin trang” và gửi cho Claude để sửa.", "err");
+    if (r.results.some((x) => !x.ok)) batchLog("Nếu điền lỗi: bấm “Copy thông tin trang” và gửi cho AI của bạn để sửa.", "err");
   } catch (e) {
     batchLog(e.message, "err");
   } finally {
@@ -362,45 +461,59 @@ async function fbBulk(queue, tab) {
   }
 }
 
-$("fbDump").onclick = async () => {
+// Copy a text snapshot of the open YouTube Studio / Facebook page so an AI assistant can fix selectors.
+$("dump").onclick = async () => {
+  await followActiveTab();
   const tab = await studioTab();
-  if (!tab || platform !== "fb") return setStatus("Hãy mở tab Facebook.", "err");
+  if (!tab) return setStatus("Hãy mở tab YouTube Studio hoặc Facebook đang bị lỗi.", "err");
   const r = await send(tab, { type: "dump" }).catch(() => null);
-  if (!r) return setStatus("Tải lại trang Facebook rồi thử lại.", "err");
-  await navigator.clipboard.writeText(r.text);
-  setStatus(`Đã copy thông tin trang (${r.text.split("\n").length} dòng). Dán cho Claude.`, "ok");
+  if (!r) return setStatus(`Tải lại trang ${SITE()} rồi thử lại.`, "err");
+  const head = `Upload Helper v${chrome.runtime.getManifest().version} · ${SITE()} · ${navigator.language}\n`;
+  await navigator.clipboard.writeText(head + r.text);
+  setStatus(`Đã copy thông tin trang (${r.text.split("\n").length} dòng). Dán cho AI của bạn kèm mô tả lỗi.`, "ok");
+};
+
+// ---------- buy-me-a-coffee modal ----------
+$("coffeeBtn").onclick = () => { $("coffee").hidden = false; };
+$("coffeeClose").onclick = () => { $("coffee").hidden = true; };
+$("coffee").onclick = (e) => { if (e.target === $("coffee")) $("coffee").hidden = true; };
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { $("coffee").hidden = true; showGuide(false); if (!$("perm").hidden) closePerm(false); } });
+$("copyAcct").onclick = async () => {
+  await navigator.clipboard.writeText("109883608362");
+  $("copyAcct").textContent = "✓ Đã copy";
+  setTimeout(() => { $("copyAcct").textContent = "Copy STK"; }, 2000);
+};
+
+// ---------- in-panel guide ----------
+const REPO_URL = "https://github.com/TranNhutKhaKHTN/youtube-helper";
+const AI_PROMPT = `Đọc AGENTS.md trong repo ${REPO_URL} rồi giúp tôi tạo file videos.json cho extension Upload Helper.
+Thư mục video của tôi: <dán đường dẫn thư mục>
+Kênh của tôi nói về: <chủ đề, tên series, ngôn ngữ>
+Viết tiêu đề và mô tả hấp dẫn cho từng video, rồi chạy scripts/validate.mjs để kiểm tra.`;
+const showGuide = (open) => { $("guide").hidden = !open; };
+$("helpBtn").onclick = () => showGuide(true);
+$("guideClose").onclick = $("guideDone").onclick = () => showGuide(false);
+$("copyPrompt").onclick = async () => {
+  await navigator.clipboard.writeText(AI_PROMPT);
+  $("copyPrompt").textContent = "✓ Đã copy, dán vào AI của bạn";
+  setTimeout(() => { $("copyPrompt").textContent = "Copy câu lệnh gửi AI"; }, 2500);
 };
 
 $("search").oninput = render;
+// Re-read videos.json whenever the panel gets focus, so edits made by an AI show up without re-picking the folder.
+window.addEventListener("focus", async () => { if (!busy) { await refreshList(); render(); } });
 $("hideDone").onchange = render;
 
-$("file").onchange = async (e) => {
-  const f = e.target.files[0];
-  if (!f) return;
-  try {
-    const data = JSON.parse(await f.text());
-    if (!Array.isArray(data) || !data.every((v) => v.slug && v.title && v.file)) throw new Error("sai định dạng");
-    await chrome.storage.local.set({ customVideos: data });
-    setStatus(`Đã nhập ${data.length} video.`, "ok");
-    load();
-  } catch (err) { setStatus("Không nhập được: " + err.message, "err"); }
-};
-$("reset").onclick = async () => {
-  await chrome.storage.local.remove("customVideos");
-  setStatus("Đã dùng lại danh sách mặc định.", "ok");
-  load();
-};
 
 
 // ---------- platform switch ----------
 function platformLabel() {
-  return platform === "fb" ? "Facebook (trang Tải lên hàng loạt)" : "YouTube (Không công khai)";
+  return platform === "fb" ? "Facebook (trang Tải lên hàng loạt)" : `YouTube (${PRIVACY[$("privacy").value]})`;
 }
 function showPlatform() {
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("on", t.dataset.p === platform));
-  $("fbBox").hidden = platform !== "fb";
   document.querySelector(".delays").hidden = platform === "fb";
-  $("batchStart").textContent = "▶▶ Đăng hàng loạt — " + platformLabel();
+  document.querySelectorAll(".ytonly").forEach((el) => { el.hidden = platform === "fb"; });
   pollState();
 }
 
