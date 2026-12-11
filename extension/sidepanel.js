@@ -11,7 +11,7 @@ const fbCaption = (v) => v.fb_description || [
   (v.title || "").replace(/\s*#\S+/g, "").trim(),
   (v.description || "").replace(/(^|\s)#shorts\b/gi, "").replace(/[ \t]+\n/g, "\n").trim(),
 ].filter(Boolean).join("\n\n");
-let selected = null;  // slug
+let selected = null;  // slug currently being uploaded (highlighted)
 let dirHandle = null; // FileSystemDirectoryHandle of the video folder
 let busy = false;
 let picked = new Set();
@@ -86,29 +86,29 @@ function render() {
     if (hide && done[v.slug]) continue;
     if (q && !norm(v.slug + " " + v.title).includes(q)) continue;
     const el = document.createElement("div");
-    el.className = "item" + (v.slug === selected ? " active" : "") + (done[v.slug] ? " done" : "");
-    el.innerHTML = `<input type="checkbox" class="pick"><span class="num"></span><span class="t"></span>`;
+    el.className = "item" + (v.slug === selected && busy ? " working" : "") + (done[v.slug] ? " done" : "");
+    el.innerHTML = `<input type="checkbox" class="pick"><span class="num"></span><span class="t"></span>` +
+      `<span class="acts"><button class="ibtn up" title="Upload riêng video này">⬆</button>` +
+      `<button class="ibtn rs" title="Reset: bỏ đánh dấu đã đăng để đăng lại">↺</button></span>`;
     const cb = el.querySelector(".pick");
     cb.checked = picked.has(v.slug);
     cb.disabled = !!done[v.slug] || batchRunning;
-    cb.onclick = (e) => { e.stopPropagation(); cb.checked ? picked.add(v.slug) : picked.delete(v.slug); updatePicked(); };
+    const toggle = () => { if (cb.disabled) return; picked.has(v.slug) ? picked.delete(v.slug) : picked.add(v.slug); render(); };
+    cb.onclick = (e) => { e.stopPropagation(); e.preventDefault(); toggle(); };
+    el.onclick = toggle;
     el.querySelector(".num").textContent = num(v.slug);
     el.querySelector(".t").textContent = v.title;
-    el.onclick = () => { selected = v.slug; setStatus(""); render(); };
+    el.title = v.file || v.slug;
+    const up = el.querySelector(".up"), rs = el.querySelector(".rs");
+    up.disabled = busy || !!done[v.slug];
+    up.title = done[v.slug] ? "Đã đăng — bấm ↺ để reset trước khi đăng lại" : "Upload riêng video này";
+    rs.disabled = busy || !done[v.slug];
+    up.onclick = (e) => { e.stopPropagation(); uploadSingle(v); };
+    rs.onclick = (e) => { e.stopPropagation(); resetOne(v); };
     list.appendChild(el);
   }
   $("progress").textContent = `${videos.filter((v) => done[v.slug]).length}/${videos.length} đã đăng`;
   updatePicked();
-  const v = videos.find((x) => x.slug === selected);
-  $("detail").hidden = !v;
-  if (!v) return;
-  $("dSlug").textContent = v.file || v.slug;
-  $("dTitle").textContent = v.title;
-  $("tLen").textContent = `(${v.title.length}/100)`;
-  $("dDesc").textContent = v.description;
-  $("dFbText").textContent = platform === "fb" ? fbCaption(v) : "";
-  $("dCaption").hidden = platform !== "fb";
-  $("dDone").checked = !!done[v.slug];
 }
 
 function setStatus(msg, kind = "") {
@@ -219,29 +219,44 @@ function preflight(tab) {
 }
 function setBusy(b) {
   busy = b;
-  $("upload").disabled = b;
-  $("batchStart").disabled = b;
+  $("batchStart").disabled = b || !picked.size;
   $("batchStop").hidden = !b || !batchRunning;
+  render();
 }
 
-$("upload").onclick = async () => {
+// Per-card ⬆: upload just this video (auto-finish like batch mode).
+async function uploadSingle(v) {
   if (busy) return;
-  const v = videos.find((x) => x.slug === selected);
-  if (!v) return;
   await followActiveTab();
   const tab = await studioTab();
   const err = preflight(tab);
   if (err) return setStatus(err, "err");
+  selected = v.slug;
   setBusy(true);
   try {
-    const r = await uploadOne(v, tab, $("autoFinish").checked, (m) => setStatus(m));
+    const r = await uploadOne(v, tab, true, (m) => setStatus(`${num(v.slug)} · ${m}`));
     setStatus(r.msg, "ok");
+    batchLog(`${v.slug}: ${r.msg}`, "ok");
   } catch (e) {
-    setStatus(e.message, "err");
+    setStatus(`${v.slug}: ${e.message}`, "err");
+    batchLog(`${v.slug}: ${e.message}`, "err");
   } finally {
+    selected = null;
     setBusy(false);
   }
-};
+}
+
+// Per-card ↺: forget that this video was posted on the current platform so it can be uploaded again.
+async function resetOne(v) {
+  if (busy || !done[v.slug]) return;
+  const where = platform === "fb" ? "Facebook" : "YouTube";
+  if (!confirm(`Reset “${v.title}”?\nVideo sẽ được coi là CHƯA đăng trên ${where} để bạn đăng lại.\n(Bản đã đăng sai trên ${where} bạn tự xoá nếu cần.)`)) return;
+  delete done[v.slug];
+  await chrome.storage.local.set({ [doneKey()]: done });
+  setStatus(`Đã reset ${v.slug} — có thể đăng lại.`, "ok");
+  batchLog(`Reset ${v.slug} trên ${where}.`);
+  render();
+}
 
 // ---------- batch ----------
 
@@ -356,30 +371,6 @@ $("fbDump").onclick = async () => {
   setStatus(`Đã copy thông tin trang (${r.text.split("\n").length} dòng). Dán cho Claude.`, "ok");
 };
 
-$("fill").onclick = async () => {
-  const v = videos.find((x) => x.slug === selected);
-  const tab = await studioTab();
-  if (!v || !tab) return setStatus(`Hãy mở tab ${SITE()}.`, "err");
-  const video = platform === "fb" ? { ...v, fb_description: fbCaption(v) } : v;
-  const r = await send(tab, { type: "fill", video }).catch(() => ({ ok: false, msg: `Tải lại trang ${SITE()} rồi thử lại.` }));
-  setStatus(r.msg, r.ok ? "ok" : "err");
-};
-
-document.querySelectorAll(".copy[data-k]").forEach((b) => {
-  b.onclick = async () => {
-    const v = videos.find((x) => x.slug === selected);
-    if (!v) return;
-    await navigator.clipboard.writeText(b.dataset.k === "fbCaption" ? fbCaption(v) : v[b.dataset.k]);
-    b.textContent = "Đã copy"; b.classList.add("copied");
-    setTimeout(() => { b.textContent = "Copy"; b.classList.remove("copied"); }, 1200);
-  };
-});
-
-$("dDone").onchange = async (e) => {
-  if (e.target.checked) done[selected] = true; else delete done[selected];
-  await chrome.storage.local.set({ [doneKey()]: done });
-  render();
-};
 $("search").oninput = render;
 $("hideDone").onchange = render;
 
@@ -400,8 +391,6 @@ $("reset").onclick = async () => {
   load();
 };
 
-chrome.storage.local.get("autoFinish").then(({ autoFinish }) => { if (autoFinish === false) $("autoFinish").checked = false; });
-$("autoFinish").onchange = (e) => chrome.storage.local.set({ autoFinish: e.target.checked });
 
 // ---------- platform switch ----------
 function platformLabel() {
@@ -411,7 +400,6 @@ function showPlatform() {
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("on", t.dataset.p === platform));
   $("fbBox").hidden = platform !== "fb";
   document.querySelector(".delays").hidden = platform === "fb";
-  $("autoText").textContent = platform === "fb" ? "Tự bấm Đăng (công khai)" : "Tự hoàn thành (Không công khai)";
   $("batchStart").textContent = "▶▶ Đăng hàng loạt — " + platformLabel();
   pollState();
 }

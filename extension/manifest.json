@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Upload Helper – Tâm linh Shorts",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Thanh bên giúp đăng video lên YouTube Studio và Facebook Reels.",
   "permissions": ["storage", "sidePanel"],
   "host_permissions": [
