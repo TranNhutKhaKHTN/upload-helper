@@ -89,20 +89,20 @@
 
   async function fill(video) {
     const box = await reachCaption();
-    if (!box) return { ok: false, msg: "Không thấy ô mô tả thước phim. Có thể Facebook đã đổi giao diện — hãy tự dán nội dung (nút Copy)." };
+    if (!box) return { ok: false, msg: t("fb_no_caption") };
     return (await setCaption(box, caption(video)))
-      ? { ok: true, msg: "Đã điền mô tả. Kiểm tra lại rồi tự bấm Đăng." }
-      : { ok: false, msg: `Không điền được mô tả vào ô ${describe(box)}. Hãy dán thủ công (nút Copy).` };
+      ? { ok: true, msg: t("fb_caption_ok") }
+      : { ok: false, msg: t("fb_caption_fail", { box: describe(box) }) };
   }
 
   async function publish() {
     const btn = await waitFor(() => findButton(PUBLISH), 180000); // stays disabled while Facebook processes the video
-    if (!btn) return { ok: false, msg: "Nút “Đăng” chưa bấm được (video có thể vẫn đang xử lý)." };
+    if (!btn) return { ok: false, msg: t("fb_publish_fail") };
     btn.click();
     const gone = await waitFor(() => !onCreatePage() || !findButton(PUBLISH, false), 90000);
     return gone
-      ? { ok: true, msg: "Đã đăng thước phim." }
-      : { ok: true, msg: "Đã bấm Đăng nhưng chưa thấy Facebook xác nhận — hãy kiểm tra lại." };
+      ? { ok: true, msg: t("fb_published") }
+      : { ok: true, msg: t("fb_publish_unconfirmed") };
   }
 
   // ---- Professional Dashboard → Bulk upload ----
@@ -157,8 +157,8 @@
       || fields.find((el) => el !== title && el.getAttribute("contenteditable") === "true")
       || fields.find((el) => el !== title && el.tagName === "TEXTAREA");
     const did = [];
-    if (title && f.title && (await setInput(title, f.title))) did.push("tiêu đề");
-    if (desc && (await setInput(desc, f.caption))) did.push("mô tả");
+    if (title && f.title && (await setInput(title, f.title))) did.push("title");
+    if (desc && (await setInput(desc, f.caption))) did.push("caption");
     return did;
   }
 
@@ -167,14 +167,14 @@
     (el) => (el.getAttribute("contenteditable") === "true" || el.tagName === "TEXTAREA") && CAPTION_HINT.test(fieldHint(el)));
 
   async function bulkUpload({ files }) {
-    if (!onBulkPage()) return { ok: false, msg: "Tab không ở trang Tải lên hàng loạt." };
+    if (!onBulkPage()) return { ok: false, msg: t("fb_not_bulk") };
     const input = fileInput();
-    if (!input) return { ok: false, msg: "Không thấy ô chọn nhiều video trên trang Tải lên hàng loạt." };
+    if (!input) return { ok: false, msg: t("fb_no_bulk_input") };
     const list = [];
     for (const f of files) {
       const parts = incoming[f.id];
       delete incoming[f.id];
-      if (!parts || parts.some((p) => p === undefined)) return { ok: false, msg: `Nhận file ${f.name} bị thiếu, thử lại.` };
+      if (!parts || parts.some((p) => p === undefined)) return { ok: false, msg: t("fb_file_incomplete", { name: f.name }) };
       list.push(new File(parts.map(b64ToBytes), f.name, { type: f.mime || "video/mp4" }));
     }
     const dt = new DataTransfer();
@@ -195,21 +195,21 @@
       for (const f of files) {
         const card = cardFor(f.name, names.filter((n) => n !== f.name));
         const did = card ? await fillCard(card, f) : [];
-        results.push({ name: f.name, ok: did.includes("mô tả"), did });
+        results.push({ name: f.name, ok: did.includes("caption"), did });
         await sleep(400);
       }
     } else {
       // Facebook does not show file names: match caption boxes to files by order.
       const boxes = captionFields();
       if (boxes.length === files.length) {
-        warn = " Facebook không hiện tên file nên mô tả được điền THEO THỨ TỰ — hãy kiểm tra mỗi mô tả khớp đúng video.";
+        warn = t("fb_order_warn");
         for (const [i, f] of files.entries()) {
           const ok = await setCaption(boxes[i], f.caption);
-          results.push({ name: f.name, ok, did: ok ? ["mô tả (theo thứ tự)"] : [] });
+          results.push({ name: f.name, ok, did: ok ? ["caption_order"] : [] });
           await sleep(400);
         }
       } else {
-        warn = ` Có ${boxes.length} ô mô tả cho ${files.length} video nên không ghép được — hãy dán thủ công (nút Copy) và gửi “Copy thông tin trang” cho AI của bạn.`;
+        warn = t("fb_count_warn", { boxes: boxes.length, n: files.length });
         files.forEach((f) => results.push({ name: f.name, ok: false, did: [] }));
       }
     }
@@ -217,7 +217,7 @@
     return {
       ok: true,
       results,
-      msg: `Đã gắn ${files.length} video, điền mô tả cho ${filled}/${files.length}. Kiểm tra lại rồi tự bấm Đăng / Lên lịch trên Facebook.${warn}`,
+      msg: t("fb_bulk_done", { n: files.length, filled, warn }),
     };
   }
 
@@ -226,7 +226,7 @@
     const lines = [`URL: ${location.pathname}`];
     for (const el of document.querySelectorAll('input[type="file"]')) lines.push(`FILE accept="${el.accept.slice(0, 30)}" multiple=${el.multiple}`);
     const fields = editables(document);
-    lines.push(`--- ${fields.length} ô nhập, ${captionFields().length} ô mô tả`);
+    lines.push(`--- ${fields.length} fields, ${captionFields().length} caption boxes`);
     for (const el of fields) {
       // text around the field (its card), to see how videos are labelled
       let ctx = el.parentElement;
@@ -239,16 +239,16 @@
       const l = label(el).replace(/\s+/g, " ").slice(0, 40);
       if (l) { const k = l + (el.getAttribute("aria-disabled") === "true" ? " (disabled)" : ""); btns[k] = (btns[k] || 0) + 1; }
     }
-    lines.push("--- nút");
+    lines.push("--- buttons");
     for (const [k, n] of Object.entries(btns)) lines.push(`BTN "${k}"${n > 1 ? " ×" + n : ""}`);
-    lines.push("--- chữ giống tên file / tiêu đề video");
+    lines.push("--- text resembling file names / video titles");
     const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     let c = 0;
     for (let n = tw.nextNode(); n && c < 40; n = tw.nextNode()) {
       const t = n.nodeValue.trim();
       if (/\.(mp4|mov|webm|m4v)\b|^[a-z0-9]+(-[a-z0-9]+){2,}$/i.test(t) && visible(n.parentElement)) { lines.push(`TEXT "${t.slice(0, 60)}"`); c++; }
     }
-    lines.push(`--- video trên trang: ${document.querySelectorAll("video").length}`);
+    lines.push(`--- videos on page: ${document.querySelectorAll("video").length}`);
     return lines.slice(0, 300).join("\n");
   }
 
@@ -264,9 +264,9 @@
   async function uploadAndFill({ id, name, mime, video, autoFinish }) {
     const parts = incoming[id];
     delete incoming[id];
-    if (!parts || parts.some((p) => p === undefined)) return { ok: false, msg: "Nhận file bị thiếu, thử lại." };
+    if (!parts || parts.some((p) => p === undefined)) return { ok: false, msg: t("file_incomplete") };
     const input = fileInput();
-    if (!input) return { ok: false, msg: "Không thấy ô tải video trên trang tạo thước phim." };
+    if (!input) return { ok: false, msg: t("fb_no_input") };
 
     const dt = new DataTransfer();
     dt.items.add(new File(parts.map(b64ToBytes), name, { type: mime || "video/mp4" }));
@@ -275,11 +275,11 @@
     input.dispatchEvent(new Event("change", { bubbles: true }));
 
     const r = await fill(video);
-    if (!r.ok) return { ...r, msg: "Đã gửi " + name + ". " + r.msg };
-    if (!autoFinish) return { ...r, msg: "Đã tải lên " + name + ". " + r.msg };
+    if (!r.ok) return { ...r, msg: t("sent_prefix", { name }) + r.msg };
+    if (!autoFinish) return { ...r, msg: t("uploaded_prefix", { name }) + r.msg };
     await sleep(1000);
     const p = await publish();
-    return { ok: p.ok, finished: p.ok, msg: (p.ok ? "✓ " + name + ": " : "Đã tải lên và điền " + name + ", nhưng ") + p.msg };
+    return { ok: p.ok, finished: p.ok, msg: t(p.ok ? "ok_prefix" : "partial_prefix", { name }) + p.msg };
   }
 
   chrome.runtime.onMessage.addListener((msg, _sender, reply) => {

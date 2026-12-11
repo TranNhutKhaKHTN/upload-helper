@@ -5,23 +5,29 @@
 <link rel="stylesheet" href="sidepanel.css">
 </head>
 <body>
+<!-- Text comes from i18n.js: data-i18n → textContent, data-i18n-html → innerHTML,
+     data-i18n-title → title, data-i18n-ph → placeholder. -->
 <header>
   <div class="row">
     <h1><img src="icons/icon-32.png" alt="" class="logo">Upload Helper</h1>
-    <span class="hright"><span id="progress" class="muted"></span><button id="helpBtn" class="help" title="Hướng dẫn sử dụng">?</button></span>
+    <span class="hright">
+      <span id="progress" class="muted"></span>
+      <button id="langBtn" class="lang" data-i18n-title="lang_title"><span data-l="vi">VI</span><span data-l="en">EN</span></button>
+      <button id="helpBtn" class="help" data-i18n-title="help_title">?</button>
+    </span>
   </div>
   <div class="tabs">
     <button class="tab" data-p="yt">YouTube</button>
     <button class="tab" data-p="fb">Facebook</button>
   </div>
   <div class="row folder">
-    <span id="folderName" class="muted">Chưa chọn thư mục video</span>
-    <button id="pickFolder" class="copy">Chọn thư mục</button>
+    <span id="folderName" class="muted"></span>
+    <button id="pickFolder" class="copy"></button>
   </div>
   <div id="source" class="muted small"></div>
-  <input id="search" type="search" placeholder="Tìm video…">
+  <input id="search" type="search" data-i18n-ph="search_ph">
   <div class="filters">
-    <label><input type="checkbox" id="hideDone"> Ẩn video đã đăng</label>
+    <label><input type="checkbox" id="hideDone"> <span data-i18n="hide_done"></span></label>
   </div>
 </header>
 
@@ -29,138 +35,72 @@
 
 <section id="batch">
   <div class="row">
-    <b>Đăng hàng loạt</b>
-    <span><button id="pickAll" class="link">Chọn tất cả chưa đăng</button> · <button id="pickNone" class="link">Bỏ chọn</button></span>
+    <b data-i18n="batch_title"></b>
+    <span><button id="pickAll" class="link" data-i18n="pick_all"></button> · <button id="pickNone" class="link" data-i18n="pick_none"></button></span>
   </div>
   <div id="pickedCount" class="muted"></div>
   <div class="row ytonly">
-    <span>Chế độ hiển thị</span>
+    <span data-i18n="privacy_label"></span>
     <select id="privacy">
-      <option value="UNLISTED">Không công khai (khuyên dùng)</option>
-      <option value="PRIVATE">Riêng tư</option>
-      <option value="PUBLIC">Công khai</option>
+      <option value="UNLISTED" data-i18n="priv_UNLISTED_opt"></option>
+      <option value="PRIVATE" data-i18n="priv_PRIVATE"></option>
+      <option value="PUBLIC" data-i18n="priv_PUBLIC"></option>
     </select>
   </div>
   <div class="row delays">
-    <span>Nghỉ giữa video</span>
-    <span><input id="delayMin" type="number" min="10" value="60">–<input id="delayMax" type="number" min="10" value="150"> giây</span>
+    <span data-i18n="delay_label"></span>
+    <span><input id="delayMin" type="number" min="10" value="60">–<input id="delayMax" type="number" min="10" value="150"> <span data-i18n="seconds"></span></span>
   </div>
   <div class="row">
-    <button id="batchStart" class="primary grow">Đăng hàng loạt</button>
-    <button id="batchStop" class="secondary" hidden>■ Dừng</button>
+    <button id="batchStart" class="primary grow" data-i18n="batch_start"></button>
+    <button id="batchStop" class="secondary" data-i18n="stop" hidden></button>
   </div>
   <div id="batchNow" class="muted"></div>
   <div id="status" class="status"></div>
   <div id="batchLog"></div>
 </section>
 
-
 <footer>
-  <button id="dump" class="link" title="Copy cấu trúc trang đang mở để dán cho AI khi extension không tìm được nút">Copy thông tin trang (gửi AI khi lỗi)</button>
-  <button id="coffeeBtn" class="coffee">☕ Gửi cà phê</button>
+  <button id="dump" class="link" data-i18n="dump_btn" data-i18n-title="dump_title"></button>
+  <button id="coffeeBtn" class="coffee" data-i18n="coffee_btn"></button>
 </footer>
+
 <section id="guide" hidden>
   <div class="ghead">
-    <b>Hướng dẫn sử dụng</b>
-    <button id="guideClose" class="help" title="Đóng">✕</button>
+    <b data-i18n="guide_title"></b>
+    <button id="guideClose" class="help" data-i18n-title="close">✕</button>
   </div>
   <div class="gbody">
-    <p class="lead">Upload Helper đăng hàng loạt video từ một thư mục trên máy lên <b>YouTube Studio</b> và <b>Facebook</b>, bằng chính tài khoản bạn đang đăng nhập trên Chrome.</p>
-
-    <h3><span class="step">1</span>Chuẩn bị thư mục video</h3>
-    <ul>
-      <li>Để tất cả video (<code>.mp4</code>, <code>.mov</code>, <code>.webm</code>) vào <b>một thư mục</b>.</li>
-      <li>Trong thư mục đó, thêm file <code>videos.json</code> chứa tiêu đề và mô tả của từng video. Nếu không có file này, tiêu đề sẽ lấy theo tên file.</li>
-      <li><b>Cách nhanh nhất:</b> nhờ AI (Claude, ChatGPT, Cursor…) tạo file này giúp bạn.
-        <button id="copyPrompt" class="copy small-btn">Copy câu lệnh gửi AI</button></li>
-    </ul>
-    <details>
-      <summary>Mẫu videos.json</summary>
-<pre>[
-  {
-    "file": "01-ten-video.mp4",
-    "title": "Tiêu đề (tối đa 100 ký tự)",
-    "description": "Mô tả… #hashtag",
-    "fb_description": "Mô tả riêng cho Facebook (tuỳ chọn)"
-  }
-]</pre>
-      <p class="muted">Chỉ <code>file</code> là bắt buộc, và phải trùng chính xác với tên file video. Thứ tự trong file chính là thứ tự đăng.</p>
-    </details>
-
-    <h3><span class="step">2</span>Chọn thư mục</h3>
-    <ul>
-      <li>Bấm <b>Chọn thư mục</b>, chọn thư mục video, rồi bấm <b>Cho phép / Xem tệp</b>.</li>
-      <li>Danh sách video hiện ra. Dòng "Danh sách: …" cho biết danh sách đang được lấy từ đâu.</li>
-      <li>Nếu bạn (hoặc AI) vừa sửa <code>videos.json</code>, bấm vào thanh bên là danh sách tự cập nhật.</li>
-      <li>Sau khi khởi động lại Chrome, lần đầu bấm đăng sẽ hiện hộp <b>Cho phép đọc thư mục</b>. Bấm <b>Cho phép</b> là extension đăng tiếp.</li>
-    </ul>
-
-    <h3><span class="step">3</span>Đăng lên YouTube</h3>
-    <ol>
-      <li>Mở tab <b>studio.youtube.com</b> và đăng nhập <b>đúng kênh</b>. Thanh bên tự chuyển sang chế độ YouTube.</li>
-      <li>Chọn <b>Chế độ hiển thị</b>. Nên để <b>Không công khai</b> để kiểm tra trước, sau đó mới công khai.</li>
-      <li>Đăng thử 1 video bằng nút <span class="k">⬆</span> trên thẻ video.</li>
-      <li>Thấy ổn thì tích chọn nhiều video (hoặc bấm <b>Chọn tất cả chưa đăng</b>), rồi bấm <b>Đăng hàng loạt</b>.</li>
-      <li>Extension tự mở hộp thoại tải lên, điền tiêu đề và mô tả, chọn "Không dành cho trẻ em" rồi lưu. Giữa hai video có một khoảng nghỉ ngẫu nhiên. Bấm <b>■ Dừng</b> nếu muốn dừng sau video đang chạy.</li>
-    </ol>
-    <p class="note">Trong lúc extension đang đăng, đừng bấm vào tab YouTube Studio và đừng đóng tab đó.</p>
-
-    <h3><span class="step">4</span>Đăng lên Facebook</h3>
-    <ol>
-      <li>Mở tab <b>facebook.com</b> và đăng nhập. Muốn đăng lên <b>Page</b> thì chuyển sang Page trước.</li>
-      <li><span class="k">⬆</span> <b>Đăng từng video:</b> extension mở trang tạo thước phim, gắn video, điền mô tả rồi <b>tự bấm Đăng (công khai ngay)</b>.</li>
-      <li><b>Đăng hàng loạt:</b> extension mở trang <i>Tải lên hàng loạt</i>, gắn tất cả video đã chọn và điền mô tả. <b>Bạn tự kiểm tra rồi bấm Đăng hoặc Lên lịch</b> trên Facebook.</li>
-    </ol>
-    <p class="note">Mô tả trên Facebook lấy theo <code>fb_description</code>. Nếu không có trường này, extension dùng tiêu đề (bỏ hashtag) và mô tả (bỏ #shorts).</p>
-
-    <h3><span class="step">5</span>Ý nghĩa các nút</h3>
-    <table>
-      <tr><td><span class="k">⬆</span></td><td>Đăng riêng video này</td></tr>
-      <tr><td><span class="k">↺</span></td><td>Bỏ đánh dấu "đã đăng" để đăng lại</td></tr>
-      <tr><td><b>x/y đã đăng</b></td><td>Số video đã đăng trên nền tảng đang chọn. YouTube và Facebook được tính riêng.</td></tr>
-      <tr><td><b>Ẩn video đã đăng</b></td><td>Chỉ hiện những video còn lại</td></tr>
-    </table>
-
-    <h3><span class="step">6</span>Khi gặp lỗi</h3>
-    <table>
-      <tr><td>"Tải lại trang…"</td><td>Tải lại (F5) tab YouTube hoặc Facebook rồi thử lại.</td></tr>
-      <tr><td>"Không thấy file…"</td><td>Tên <code>file</code> trong videos.json không khớp với tên file thật.</td></tr>
-      <tr><td>"Chưa thấy tab…"</td><td>Tab YouTube Studio hoặc Facebook phải là tab đang mở khi bạn bấm.</td></tr>
-      <tr><td>Không bấm được nút, điền sai ô</td><td>Có thể YouTube hoặc Facebook vừa đổi giao diện. Bấm <b>Copy thông tin trang</b> ở cuối thanh bên, rồi dán cho AI kèm mô tả lỗi để AI sửa extension.</td></tr>
-    </table>
-
-    <h3><span class="step">!</span>Dùng an toàn</h3>
-    <ul>
-      <li>Extension tự thao tác trên giao diện web như người bấm tay. Đây <b>không phải API chính thức</b>, nên YouTube hoặc Facebook có thể coi là vi phạm nếu bạn lạm dụng.</li>
-      <li>Mỗi lần chỉ đăng <b>5–10 video</b> và giữ khoảng nghỉ mặc định (60–150 giây).</li>
-      <li>Chỉ đăng nội dung bạn có bản quyền. Bạn tự chịu trách nhiệm với tài khoản của mình.</li>
-    </ul>
-    <button id="guideDone" class="primary grow">Đã hiểu, bắt đầu thôi</button>
+    <div id="guideBody" data-i18n-html="guide_html"></div>
+    <button id="guideDone" class="primary grow" data-i18n="guide_done"></button>
   </div>
 </section>
+
 <div id="perm" class="modal" hidden>
   <div class="mcard" role="dialog" aria-modal="true" aria-labelledby="permTitle">
-    <button id="permClose" class="help mclose" title="Đóng">✕</button>
-    <h2 id="permTitle">📁 Cho phép đọc thư mục video</h2>
-    <p class="muted">Để đăng video, extension cần đọc thư mục <b id="permName"></b>. Chrome tự thu hồi quyền này sau mỗi lần khởi động lại nên cần bạn xác nhận.</p>
-    <p class="muted small">Extension chỉ đọc video và videos.json, không sửa hay xoá gì. Nếu Chrome có lựa chọn <b>“Cho phép mỗi lần truy cập”</b>, hãy chọn để lần sau không phải hỏi lại.</p>
+    <button id="permClose" class="help mclose" data-i18n-title="close">✕</button>
+    <h2 id="permTitle" data-i18n="perm_title"></h2>
+    <p class="muted" data-i18n-html="perm_body"></p>
+    <p class="muted small" data-i18n-html="perm_note"></p>
     <p id="permMsg" class="status err"></p>
-    <button id="permAllow" class="primary">Cho phép</button>
-    <button id="permOther" class="link">Chọn thư mục khác</button>
+    <button id="permAllow" class="primary" data-i18n="perm_allow"></button>
+    <button id="permOther" class="link" data-i18n="perm_other"></button>
   </div>
 </div>
+
 <div id="coffee" class="modal" hidden>
   <div class="mcard" role="dialog" aria-modal="true" aria-labelledby="coffeeTitle">
-    <button id="coffeeClose" class="help mclose" title="Đóng">✕</button>
-    <h2 id="coffeeTitle">☕ Mời nhà phát triển ly cà phê</h2>
-    <p class="muted">Upload Helper miễn phí và sẽ luôn miễn phí. Nếu extension giúp bạn tiết kiệm thời gian, có thể ủng hộ tuỳ tâm để mình có thêm động lực duy trì và cập nhật mỗi khi YouTube hoặc Facebook đổi giao diện. Cảm ơn anh em! 🙏</p>
-    <img src="donate-qr.png" alt="Mã VietQR – VietinBank – TRAN NHUT KHA" class="qr">
+    <button id="coffeeClose" class="help mclose" data-i18n-title="close">✕</button>
+    <h2 id="coffeeTitle" data-i18n="coffee_title"></h2>
+    <p class="muted" data-i18n="coffee_body"></p>
+    <img src="donate-qr.png" alt="VietQR – VietinBank – TRAN NHUT KHA" class="qr">
     <div class="acct">
       <span>VietinBank · <b>109883608362</b><br><span class="muted">TRAN NHUT KHA</span></span>
-      <button id="copyAcct" class="copy">Copy STK</button>
+      <button id="copyAcct" class="copy" data-i18n="copy_acct"></button>
     </div>
-    <p class="muted small">Mở app ngân hàng bất kỳ và quét mã VietQR (Napas 247).</p>
+    <p class="muted small" data-i18n="coffee_hint"></p>
   </div>
 </div>
+<script src="i18n.js"></script>
 <script src="sidepanel.js"></script>
 </body></html>

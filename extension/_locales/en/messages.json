@@ -1,0 +1,8 @@
+{
+  "extDescription": {
+    "message": "Side panel that bulk-uploads videos from a folder + videos.json to YouTube Studio and Facebook."
+  },
+  "actionTitle": {
+    "message": "Open Upload Helper"
+  }
+}

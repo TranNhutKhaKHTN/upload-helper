@@ -29,6 +29,7 @@ Phần của bạn chỉ là bấm **Load unpacked** một lần, sau đó bấm
 - **Facebook Reels:** đăng từng video, hoặc gắn nhiều video cùng lúc ở trang *Tải lên hàng loạt* và tự điền mô tả.
 - **Đăng hàng loạt** với thời gian nghỉ ngẫu nhiên giữa các video. Gặp lỗi thì dừng lại để bạn kiểm tra.
 - Nhớ video nào đã đăng, tách riêng cho YouTube và Facebook.
+- Giao diện **tiếng Việt và tiếng Anh**, đổi bằng nút VI / EN.
 - Dữ liệu ở lại trên máy bạn, extension không gửi đi đâu cả.
 
 ## 🛠 Cài thủ công (3 bước)
