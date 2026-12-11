@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/TranNhutKhaKHTN/youtube-helper/videos.schema.json",
+  "title": "Upload Helper – videos.json",
+  "description": "Danh sách video để extension đăng. Đặt file này tên `videos.json` trong cùng thư mục với các file video.",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "required": ["file"],
+    "additionalProperties": true,
+    "properties": {
+      "file": {
+        "type": "string",
+        "description": "Tên file video nằm trong thư mục (chỉ tên file, không có đường dẫn). Phải trùng chính xác, kể cả hoa/thường.",
+        "pattern": "^[^/\\\\]+\\.(mp4|MP4|mov|MOV|m4v|M4V|webm|WEBM)$"
+      },
+      "slug": {
+        "type": "string",
+        "description": "Mã duy nhất của video, dùng để nhớ video nào đã đăng. Mặc định = tên file bỏ đuôi. Nên bắt đầu bằng số thứ tự, ví dụ 01-ten-video.",
+        "pattern": "^[a-z0-9][a-z0-9-]*$"
+      },
+      "title": {
+        "type": "string",
+        "description": "Tiêu đề YouTube. Tối đa 100 ký tự, không chứa < hoặc >. Mặc định = tên file.",
+        "maxLength": 100
+      },
+      "description": {
+        "type": "string",
+        "description": "Mô tả YouTube (có thể nhiều dòng, chứa hashtag). Tối đa 5000 ký tự, không chứa < hoặc >.",
+        "maxLength": 5000
+      },
+      "hashtags": {
+        "type": "string",
+        "description": "Chỉ để tham khảo, extension KHÔNG tự điền trường này. Muốn có hashtag thì viết thẳng vào title/description."
+      },
+      "fb_description": {
+        "type": "string",
+        "description": "Mô tả riêng cho Facebook Reels. Nếu bỏ trống: dùng title (bỏ hashtag) + description (bỏ #shorts).",
+        "maxLength": 5000
+      }
+    }
+  }
+}

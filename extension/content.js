@@ -1,5 +1,6 @@
 // Upload Helper — runs in YouTube Studio, driven by the side panel.
-// It attaches the chosen file and fills fields; it never clicks Publish/Schedule.
+// It attaches the chosen file, fills the fields and (when "auto finish" is on) saves with the
+// visibility chosen in the panel: Unlisted (default), Private or Public.
 (() => {
   "use strict";
 
@@ -113,35 +114,38 @@
     return ok ? { ok: true } : { ok: false, msg: "Không mở được hộp thoại tải lên." };
   }
 
-  // ---- Next → Next → Next → Unlisted → Done ----
+  // ---- Next → Next → Next → <visibility> → Done ----
+  const PRIVACY_LABEL = { UNLISTED: "Không công khai", PRIVATE: "Riêng tư", PUBLIC: "Công khai" };
   const NAV = {
     next: "ytcp-uploads-dialog #next-button",
     done: "ytcp-uploads-dialog #done-button",
-    unlisted: 'ytcp-uploads-dialog tp-yt-paper-radio-button[name="UNLISTED"]',
+    radio: (p) => `ytcp-uploads-dialog tp-yt-paper-radio-button[name="${p}"]`,
     close: "ytcp-video-share-dialog #close-button, ytcp-uploads-still-processing-dialog #close-button, ytcp-prechecks-warning-dialog #primary-action-button",
   };
   const enabled = (el) => visible(el) && el.getAttribute("aria-disabled") !== "true" && !el.hasAttribute("disabled");
 
-  async function finishUnlisted() {
-    // walk forward until the visibility step shows the Unlisted option
-    for (let i = 0; i < 5 && !visible(document.querySelector(NAV.unlisted)); i++) {
+  async function finishWith(privacy = "UNLISTED") {
+    if (!PRIVACY_LABEL[privacy]) privacy = "UNLISTED";
+    const label = PRIVACY_LABEL[privacy];
+    // walk forward until the visibility step shows the radio buttons
+    for (let i = 0; i < 5 && !visible(document.querySelector(NAV.radio(privacy))); i++) {
       const next = await waitFor(() => { const b = document.querySelector(NAV.next); return enabled(b) ? b : null; }, 15000);
       if (!next) return { ok: false, msg: "Không bấm được “Tiếp”. Hãy kiểm tra hộp thoại." };
       next.click();
       await sleep(900);
     }
-    const radio = await waitFor(() => { const r = document.querySelector(NAV.unlisted); return visible(r) ? r : null; }, 8000);
-    if (!radio) return { ok: false, msg: "Không thấy lựa chọn “Không công khai”." };
+    const radio = await waitFor(() => { const r = document.querySelector(NAV.radio(privacy)); return visible(r) ? r : null; }, 8000);
+    if (!radio) return { ok: false, msg: `Không thấy lựa chọn “${label}”.` };
     radio.click();
     await sleep(600);
-    if (radio.getAttribute("aria-checked") !== "true") return { ok: false, msg: "Chưa chọn được “Không công khai”." };
+    if (radio.getAttribute("aria-checked") !== "true") return { ok: false, msg: `Chưa chọn được “${label}”.` };
     const done = await waitFor(() => { const b = document.querySelector(NAV.done); return enabled(b) ? b : null; }, 30000);
     if (!done) return { ok: false, msg: "Nút “Lưu/Hoàn thành” chưa bấm được." };
     done.click();
     // close the follow-up dialog (share link / still processing) so the next upload can start
     const closeBtn = await waitFor(() => { const b = document.querySelector(NAV.close); return visible(b) ? b : null; }, 20000);
     if (closeBtn) { closeBtn.click(); await sleep(500); }
-    return { ok: true, msg: "Đã lưu ở chế độ Không công khai." };
+    return { ok: true, msg: `Đã lưu ở chế độ ${label}.` };
   }
 
   // ---- receiving the file from the side panel in base64 chunks ----
@@ -154,7 +158,7 @@
     return out;
   }
 
-  async function uploadAndFill({ id, name, mime, video, autoFinish }) {
+  async function uploadAndFill({ id, name, mime, video, autoFinish, privacy }) {
     const parts = incoming[id];
     delete incoming[id];
     if (!parts || parts.some((p) => p === undefined)) return { ok: false, msg: "Nhận file bị thiếu, thử lại." };
@@ -176,8 +180,24 @@
     if (!r.ok) return r;
     if (!autoFinish) { r.msg = "Đã tải lên " + name + ". " + r.msg; return r; }
     await sleep(800);
-    const f = await finishUnlisted();
+    const f = await finishWith(privacy);
     return { ok: f.ok, finished: f.ok, msg: (f.ok ? "✓ " + name + ": " : "Đã tải lên và điền " + name + ", nhưng ") + f.msg };
+  }
+
+  // Text snapshot of the upload dialog / header for debugging selectors (pasted to an AI assistant).
+  function dump() {
+    const root = dialog() || document.querySelector("ytcp-header") || document.body;
+    const lines = [`URL: ${location.href}`, `Dialog: ${!!dialog()} · Details: ${!!detailsForm()}`];
+    const sel = "button, ytcp-button, tp-yt-paper-item, tp-yt-paper-radio-button, input, [contenteditable=true], [role=button], [role=radio]";
+    for (const el of root.querySelectorAll(sel)) {
+      if (!visible(el)) continue;
+      const attrs = ["id", "name", "aria-label", "aria-checked", "aria-disabled", "type"]
+        .map((a) => el.getAttribute(a) && `${a}="${el.getAttribute(a)}"`).filter(Boolean).join(" ");
+      const txt = (el.innerText || "").trim().replace(/\s+/g, " ").slice(0, 60);
+      lines.push(`<${el.tagName.toLowerCase()} ${attrs}> ${txt}`);
+      if (lines.length > 250) break;
+    }
+    return lines.join("\n");
   }
 
   chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
@@ -197,6 +217,9 @@
         return true; // async reply
       case "fill":
         reply(fill(msg.video));
+        return;
+      case "dump":
+        reply({ ok: true, text: dump() });
         return;
     }
   });

@@ -1,0 +1,57 @@
+#!/usr/bin/env node
+// Check a videos.json against the rules the extension and YouTube/Facebook enforce.
+// Usage: node scripts/validate.mjs <video-folder | path/to/videos.json>
+// Exit code 0 = OK (warnings allowed), 1 = errors found.
+import fs from "node:fs";
+import path from "node:path";
+
+const arg = process.argv[2];
+if (!arg) { console.error("Cách dùng: node scripts/validate.mjs <thư-mục-video | videos.json>"); process.exit(2); }
+const jsonPath = fs.existsSync(arg) && fs.statSync(arg).isDirectory() ? path.join(arg, "videos.json") : arg;
+const dir = path.dirname(jsonPath);
+if (!fs.existsSync(jsonPath)) { console.error(`✗ Không thấy ${jsonPath}`); process.exit(1); }
+
+const errors = [], warns = [];
+const len = (s) => [...s].length; // count characters, not UTF-16 units
+let data;
+try { data = JSON.parse(fs.readFileSync(jsonPath, "utf8")); }
+catch (e) { console.error(`✗ JSON không hợp lệ: ${e.message}`); process.exit(1); }
+if (!Array.isArray(data)) { console.error("✗ videos.json phải là một mảng [ … ]"); process.exit(1); }
+if (!data.length) errors.push("Danh sách rỗng.");
+
+const VIDEO_RE = /\.(mp4|mov|m4v|webm)$/i;
+const slugs = new Map(), files = new Map();
+data.forEach((v, i) => {
+  const at = `#${i + 1}${v && v.file ? ` (${v.file})` : ""}`;
+  if (!v || typeof v !== "object" || Array.isArray(v)) return errors.push(`${at}: phải là object { … }`);
+  if (typeof v.file !== "string" || !v.file.trim()) return errors.push(`${at}: thiếu "file"`);
+  if (/[\\/]/.test(v.file)) errors.push(`${at}: "file" chỉ được là tên file, không chứa đường dẫn`);
+  if (!VIDEO_RE.test(v.file)) errors.push(`${at}: "file" phải có đuôi .mp4/.mov/.m4v/.webm`);
+  else if (!fs.existsSync(path.join(dir, v.file))) errors.push(`${at}: không có file này trong ${dir}`);
+  if (files.has(v.file)) errors.push(`${at}: trùng "file" với #${files.get(v.file)}`); else files.set(v.file, i + 1);
+
+  const slug = v.slug ?? v.file.replace(VIDEO_RE, "");
+  if (v.slug !== undefined && !/^[a-z0-9][a-z0-9-]*$/.test(v.slug)) warns.push(`${at}: slug nên chỉ gồm a-z, 0-9 và dấu "-"`);
+  if (slugs.has(slug)) errors.push(`${at}: trùng slug "${slug}" với #${slugs.get(slug)}`); else slugs.set(slug, i + 1);
+
+  for (const k of ["title", "description", "fb_description", "hashtags", "slug"])
+    if (v[k] !== undefined && typeof v[k] !== "string") errors.push(`${at}: "${k}" phải là chuỗi`);
+  const t = typeof v.title === "string" ? v.title : "";
+  const d = typeof v.description === "string" ? v.description : "";
+  if (!t.trim()) warns.push(`${at}: chưa có title, YouTube sẽ dùng tên file`);
+  if (len(t) > 100) errors.push(`${at}: title dài ${len(t)} ký tự (tối đa 100)`);
+  if (/[<>]/.test(t + d)) errors.push(`${at}: YouTube không cho phép dấu < hoặc > trong title/description`);
+  if (len(d) > 5000) errors.push(`${at}: description dài ${len(d)} ký tự (tối đa 5000)`);
+  if (typeof v.fb_description === "string" && len(v.fb_description) > 5000) errors.push(`${at}: fb_description quá 5000 ký tự`);
+  if (v.hashtags && !(t + d).includes(v.hashtags.split(/\s+/)[0])) warns.push(`${at}: "hashtags" không được tự điền, hãy đưa vào title/description nếu muốn`);
+});
+
+if (fs.existsSync(dir)) {
+  const extra = fs.readdirSync(dir).filter((f) => VIDEO_RE.test(f) && !files.has(f));
+  if (extra.length) warns.push(`Có ${extra.length} file video trong thư mục chưa nằm trong videos.json: ${extra.slice(0, 5).join(", ")}${extra.length > 5 ? ", …" : ""}`);
+}
+
+for (const w of warns) console.log(`⚠ ${w}`);
+for (const e of errors) console.log(`✗ ${e}`);
+console.log(errors.length ? `\n✗ ${errors.length} lỗi, ${warns.length} cảnh báo trong ${jsonPath}` : `\n✓ ${data.length} video hợp lệ (${warns.length} cảnh báo) · ${jsonPath}`);
+process.exit(errors.length ? 1 : 0);

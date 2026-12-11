@@ -1,3 +1,11 @@
 .DS_Store
 __pycache__/
 *.pyc
+dist/
+
+# Personal data — never publish
+extension/videos.json
+videos.csv
+make_metadata.py
+*.mp4
+*.mov
