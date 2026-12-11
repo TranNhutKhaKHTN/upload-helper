@@ -148,7 +148,7 @@ const I18N = {
     guide_done: "Đã hiểu, bắt đầu thôi",
     copy_prompt: "Copy câu lệnh gửi AI",
     prompt_copied: "✓ Đã copy, dán vào AI của bạn",
-    ai_prompt: "Đọc AGENTS.md trong repo {repo} rồi giúp tôi tạo file videos.json cho extension Upload Helper.\nThư mục video của tôi: <dán đường dẫn thư mục>\nKênh của tôi nói về: <chủ đề, tên series, ngôn ngữ>\nViết tiêu đề và mô tả hấp dẫn cho từng video, rồi chạy scripts/validate.mjs để kiểm tra.",
+    ai_prompt: "Đọc AGENTS.md trong repo {repo} rồi làm theo: chuẩn hoá thư mục video của tôi thành thư mục upload-ready dùng được cho extension Upload Helper (không đụng file gốc), viết tiêu đề và mô tả cho từng video, rồi kiểm tra bằng scripts/validate.mjs.\nThư mục video của tôi: <dán đường dẫn thư mục>\nKênh của tôi nói về: <chủ đề, tên series, ngôn ngữ>",
     guide_html: `
     <p class="lead">Upload Helper đăng hàng loạt video từ một thư mục trên máy lên <b>YouTube Studio</b> và <b>Facebook</b>, bằng chính tài khoản bạn đang đăng nhập trên Chrome.</p>
 
@@ -156,7 +156,7 @@ const I18N = {
     <ul>
       <li>Để tất cả video (<code>.mp4</code>, <code>.mov</code>, <code>.webm</code>) vào <b>một thư mục</b>.</li>
       <li>Trong thư mục đó, thêm file <code>videos.json</code> chứa tiêu đề và mô tả của từng video. Nếu không có file này, tiêu đề sẽ lấy theo tên file.</li>
-      <li><b>Cách nhanh nhất:</b> nhờ AI (Claude, ChatGPT, Cursor…) tạo file này giúp bạn.
+      <li><b>Cách nhanh nhất:</b> nhờ AI (Claude, ChatGPT, Cursor…). Video đang lộn xộn cũng không sao: AI sẽ gom tất cả vào thư mục <code>upload-ready</code> với tên chuẩn và tạo sẵn <code>videos.json</code>, file gốc giữ nguyên. Bạn chọn thư mục <code>upload-ready</code> ở bước 2.
         <button id="copyPrompt" class="copy small-btn">Copy câu lệnh gửi AI</button></li>
     </ul>
     <details>
@@ -358,7 +358,7 @@ const I18N = {
     guide_done: "Got it, let's go",
     copy_prompt: "Copy prompt for your AI",
     prompt_copied: "✓ Copied — paste it into your AI",
-    ai_prompt: "Read AGENTS.md in the repo {repo} and help me create a videos.json file for the Upload Helper extension.\nMy video folder: <paste the folder path>\nMy channel is about: <topic, series name, language>\nWrite engaging titles and descriptions for each video, then run scripts/validate.mjs to check the file.",
+    ai_prompt: "Read AGENTS.md in the repo {repo} and follow it: turn my video folder into an upload-ready folder for the Upload Helper extension (without touching the original files), write a title and description for each video, then check it with scripts/validate.mjs.\nMy video folder: <paste the folder path>\nMy channel is about: <topic, series name, language>",
     guide_html: `
     <p class="lead">Upload Helper bulk-uploads videos from a folder on your computer to <b>YouTube Studio</b> and <b>Facebook</b>, using the account you're already logged into in Chrome.</p>
 
@@ -366,7 +366,7 @@ const I18N = {
     <ul>
       <li>Put all your videos (<code>.mp4</code>, <code>.mov</code>, <code>.webm</code>) in <b>one folder</b>.</li>
       <li>In that folder, add a <code>videos.json</code> file with each video's title and description. Without it, titles are taken from file names.</li>
-      <li><b>Fastest way:</b> ask an AI (Claude, ChatGPT, Cursor…) to create the file for you.
+      <li><b>Fastest way:</b> ask an AI (Claude, ChatGPT, Cursor…). Messy folder? No problem: the AI gathers every video into an <code>upload-ready</code> folder with clean names and creates <code>videos.json</code>, leaving your originals untouched. Pick the <code>upload-ready</code> folder in step 2.
         <button id="copyPrompt" class="copy small-btn">Copy prompt for your AI</button></li>
     </ul>
     <details>

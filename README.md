@@ -17,7 +17,8 @@ Cài giúp tôi extension này: https://github.com/TranNhutKhaKHTN/youtube-helpe
 Kênh của tôi nói về: <chủ đề>
 ```
 
-AI sẽ tải repo, hướng dẫn bạn bấm cài, hỏi vài câu về kênh, rồi viết tiêu đề và mô tả cho từng video vào `videos.json`.
+AI sẽ tải repo, hướng dẫn bạn bấm cài, **gom video (kể cả trong thư mục con) vào thư mục chuẩn `upload-ready/`**
+mà không đụng file gốc, hỏi vài câu về kênh, rồi viết tiêu đề và mô tả cho từng video vào `videos.json`.
 Phần của bạn chỉ là bấm **Load unpacked** một lần, sau đó bấm **Đăng hàng loạt**.
 
 ## ✨ Làm được gì
@@ -66,17 +67,20 @@ my-shorts/
 Chỉ trường `file` là bắt buộc; thiếu `title` thì extension lấy tên file. Chưa có `videos.json` thì extension vẫn liệt kê mọi
 video trong thư mục. Chi tiết xem [`videos.schema.json`](videos.schema.json) và [`examples/`](examples/).
 
-Có Node.js thì dùng thêm hai lệnh sau:
+Video đang để lộn xộn (tên lung tung, nằm trong nhiều thư mục con)? Có Node.js thì một lệnh là xong:
 
 ```bash
-node scripts/init-videos-json.mjs ~/Videos/my-shorts   # tạo khung videos.json từ tên file
-node scripts/validate.mjs ~/Videos/my-shorts           # kiểm tra trước khi đăng
+node scripts/prepare-folder.mjs ~/Videos/my-videos --exclude nháp   # copy video (trừ thư mục nháp) vào ~/Videos/my-videos/upload-ready/ với tên 01-…, 02-… + tạo videos.json
+node scripts/validate.mjs ~/Videos/my-videos/upload-ready   # kiểm tra trước khi đăng
 ```
+
+File gốc giữ nguyên. Có thêm video thì chạy lại lệnh đầu: script chỉ thêm video mới và đánh số nối tiếp.
+Trong extension, chọn thư mục **`upload-ready`**.
 
 ## ▶️ Đăng video
 
 1. Mở tab `studio.youtube.com` (hoặc `facebook.com`) và đăng nhập đúng kênh hoặc Page.
-2. Trong thanh bên bấm **Chọn thư mục** và chọn thư mục video.
+2. Trong thanh bên bấm **Chọn thư mục** và chọn thư mục chứa video **cùng** `videos.json`. Nếu đã chuẩn hoá bằng AI hoặc `prepare-folder.mjs` thì đó là thư mục **`upload-ready`**.
 3. Đăng thử 1 video bằng nút ⬆ trên thẻ video. Thấy ổn thì tích chọn nhiều video và bấm **Đăng hàng loạt**.
 
 Thanh bên tự chuyển giữa chế độ YouTube và Facebook theo tab bạn đang mở. Hướng dẫn chi tiết có ngay trong extension: bấm nút **?** trên thanh bên.

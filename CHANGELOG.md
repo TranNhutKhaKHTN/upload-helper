@@ -13,6 +13,7 @@
 - Thêm lựa chọn chế độ hiển thị trên YouTube: Không công khai (mặc định) / Riêng tư / Công khai.
 - Lưu cài đặt (chế độ hiển thị, thời gian nghỉ) giữa các lần mở.
 - Nút **Copy thông tin trang** dùng được cho cả YouTube và Facebook, để gửi cho AI khi giao diện đổi.
+- `scripts/prepare-folder.mjs`: gom video từ thư mục lộn xộn (kể cả thư mục con) vào `upload-ready/` với tên chuẩn + `videos.json`, không đụng file gốc, chạy lại chỉ thêm video mới. AGENTS.md hướng dẫn AI quy trình chuẩn hoá từng bước.
 - Thêm `AGENTS.md`, `videos.schema.json`, `scripts/init-videos-json.mjs`, `scripts/validate.mjs`, `scripts/pack.sh`.
 - Gỡ dữ liệu riêng (danh sách video mặc định) khỏi repo.
 
