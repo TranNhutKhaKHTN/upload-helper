@@ -92,3 +92,9 @@ footer{flex-wrap:wrap;gap:6px 12px}
 .qr{width:100%;border-radius:10px;display:block}
 .acct{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:var(--panel);text-align:left}
 .mcard .status:empty{display:none}
+
+/* ---------- language switch ---------- */
+.lang{display:inline-flex;padding:2px;border:1px solid var(--line);border-radius:12px;background:transparent;font-size:10.5px;font-weight:700;line-height:1}
+.lang span{padding:3px 5px;border-radius:9px;color:var(--muted)}
+.lang span.on{background:var(--accent);color:#fff}
+#guideBody{display:grid;gap:6px}

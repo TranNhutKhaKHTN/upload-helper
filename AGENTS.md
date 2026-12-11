@@ -110,6 +110,8 @@ Sửa cho tới khi hết lỗi `✗`. Các cảnh báo `⚠` thì báo lại ch
 | `extension/sidepanel.{html,js,css}` | Thanh bên: đọc thư mục và danh sách, cài đặt, điều phối đăng đơn lẻ / hàng loạt |
 | `extension/content.js` | Chạy trong YouTube Studio: mở hộp thoại, gắn file, điền, chọn chế độ hiển thị, lưu |
 | `extension/fb-content.js` | Chạy trên Facebook: trang tạo Reel và trang Tải lên hàng loạt |
+| `extension/i18n.js` | Toàn bộ chữ hiển thị, tiếng Việt + tiếng Anh, dùng chung cho thanh bên và content script |
+| `extension/_locales/` | Mô tả extension trong Chrome (vi / en) |
 | `extension/background.js` | Mở thanh bên khi bấm biểu tượng |
 | `extension/icons/` | Logo (`logo.svg` là bản gốc, PNG 16/32/48/128) |
 | `videos.schema.json` | JSON Schema của `videos.json` |
@@ -126,5 +128,6 @@ danh sách thì sửa `videos.json` trong thư mục video.
 - JavaScript thuần, không build. Kiểm tra cú pháp: `node --check extension/*.js`.
 - Không thêm quyền mới vào manifest nếu không thật cần, và không thêm thư viện ngoài hay mã tải từ mạng.
 - Không bao giờ commit `extension/videos.json` hay video của người dùng.
-- Khi đổi hành vi của extension, cập nhật luôn trang hướng dẫn trong `extension/sidepanel.html` (`<section id="guide">`).
+- Không viết cứng chữ hiển thị trong JS/HTML: thêm khoá vào **cả hai** ngôn ngữ `vi` và `en` trong `extension/i18n.js`, rồi gọi `t("khoa", { thamSo })` (HTML dùng `data-i18n`, `data-i18n-html`, `data-i18n-title`, `data-i18n-ph`).
+- Khi đổi hành vi của extension, cập nhật luôn trang hướng dẫn (khoá `guide_html` trong `extension/i18n.js`, cả hai ngôn ngữ).
 - Không tự gỡ các bước an toàn: mặc định Không công khai, dừng khi lỗi, nghỉ giữa các video.

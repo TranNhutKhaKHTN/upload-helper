@@ -48,20 +48,20 @@
 
   function fill(video) {
     const dlg = detailsForm();
-    if (!dlg) return { ok: false, msg: "Chưa thấy màn hình nhập thông tin video." };
+    if (!dlg) return { ok: false, msg: t("yt_no_details") };
     const done = [];
     const title = dlg.querySelector(SEL.title);
     const desc = dlg.querySelector(SEL.description);
-    if (title) { setEditable(title, video.title); done.push("tiêu đề"); }
-    if (desc) { setEditable(desc, video.description); done.push("mô tả"); }
+    if (title) { setEditable(title, video.title); done.push(t("did_title")); }
+    if (desc) { setEditable(desc, video.description); done.push(t("did_caption")); }
     const kids = dlg.querySelector(SEL.notForKids);
     if (kids) {
       if (kids.getAttribute("aria-checked") !== "true") kids.click();
-      done.push("không dành cho trẻ em");
+      done.push(t("did_kids"));
     }
     return done.length
-      ? { ok: true, msg: "Đã điền " + done.join(", ") + ". Kiểm tra lại rồi tự bấm Tiếp / Lên lịch." }
-      : { ok: false, msg: "Không tìm thấy ô nhập. Có thể YouTube đã đổi giao diện." };
+      ? { ok: true, msg: t("yt_filled", { fields: done.join(", ") }) }
+      : { ok: false, msg: t("yt_no_fields") };
   }
 
   // Open the upload dialog: dashboard "upload" icon if present, else Create → Upload videos.
@@ -97,25 +97,25 @@
   }
 
   async function openUploadDialog() {
-    if (detailsForm()) return { ok: false, msg: "Hộp thoại đang có video khác. Đóng nó rồi thử lại." };
+    if (detailsForm()) return { ok: false, msg: t("dialog_busy") };
     if (dialog() && document.querySelector(SEL.fileInput)) return { ok: true };
     const quick = document.querySelector("#upload-icon, ytcp-icon-button#upload-icon");
     if (visible(quick)) {
       quick.click();
     } else {
       const create = findCreateButton();
-      if (!create) return { ok: false, msg: "Không thấy nút Tạo trên trang. Thử tải lại trang YouTube Studio." };
+      if (!create) return { ok: false, msg: t("yt_no_create") };
       create.click();
       const item = await waitFor(findUploadMenuItem, 4000);
-      if (!item) return { ok: false, msg: "Đã bấm Tạo nhưng không thấy mục “Tải video lên”." };
+      if (!item) return { ok: false, msg: t("yt_no_upload_item") };
       item.click();
     }
     const ok = await waitFor(() => dialog() && document.querySelector(SEL.fileInput));
-    return ok ? { ok: true } : { ok: false, msg: "Không mở được hộp thoại tải lên." };
+    return ok ? { ok: true } : { ok: false, msg: t("yt_open_fail") };
   }
 
   // ---- Next → Next → Next → <visibility> → Done ----
-  const PRIVACY_LABEL = { UNLISTED: "Không công khai", PRIVATE: "Riêng tư", PUBLIC: "Công khai" };
+  const PRIVACY = ["UNLISTED", "PRIVATE", "PUBLIC"];
   const NAV = {
     next: "ytcp-uploads-dialog #next-button",
     done: "ytcp-uploads-dialog #done-button",
@@ -125,27 +125,27 @@
   const enabled = (el) => visible(el) && el.getAttribute("aria-disabled") !== "true" && !el.hasAttribute("disabled");
 
   async function finishWith(privacy = "UNLISTED") {
-    if (!PRIVACY_LABEL[privacy]) privacy = "UNLISTED";
-    const label = PRIVACY_LABEL[privacy];
+    if (!PRIVACY.includes(privacy)) privacy = "UNLISTED";
+    const label = t("priv_" + privacy);
     // walk forward until the visibility step shows the radio buttons
     for (let i = 0; i < 5 && !visible(document.querySelector(NAV.radio(privacy))); i++) {
       const next = await waitFor(() => { const b = document.querySelector(NAV.next); return enabled(b) ? b : null; }, 15000);
-      if (!next) return { ok: false, msg: "Không bấm được “Tiếp”. Hãy kiểm tra hộp thoại." };
+      if (!next) return { ok: false, msg: t("yt_next_fail") };
       next.click();
       await sleep(900);
     }
     const radio = await waitFor(() => { const r = document.querySelector(NAV.radio(privacy)); return visible(r) ? r : null; }, 8000);
-    if (!radio) return { ok: false, msg: `Không thấy lựa chọn “${label}”.` };
+    if (!radio) return { ok: false, msg: t("yt_no_radio", { label }) };
     radio.click();
     await sleep(600);
-    if (radio.getAttribute("aria-checked") !== "true") return { ok: false, msg: `Chưa chọn được “${label}”.` };
+    if (radio.getAttribute("aria-checked") !== "true") return { ok: false, msg: t("yt_radio_fail", { label }) };
     const done = await waitFor(() => { const b = document.querySelector(NAV.done); return enabled(b) ? b : null; }, 30000);
-    if (!done) return { ok: false, msg: "Nút “Lưu/Hoàn thành” chưa bấm được." };
+    if (!done) return { ok: false, msg: t("yt_done_fail") };
     done.click();
     // close the follow-up dialog (share link / still processing) so the next upload can start
     const closeBtn = await waitFor(() => { const b = document.querySelector(NAV.close); return visible(b) ? b : null; }, 20000);
     if (closeBtn) { closeBtn.click(); await sleep(500); }
-    return { ok: true, msg: `Đã lưu ở chế độ ${label}.` };
+    return { ok: true, msg: t("yt_saved", { label }) };
   }
 
   // ---- receiving the file from the side panel in base64 chunks ----
@@ -161,10 +161,10 @@
   async function uploadAndFill({ id, name, mime, video, autoFinish, privacy }) {
     const parts = incoming[id];
     delete incoming[id];
-    if (!parts || parts.some((p) => p === undefined)) return { ok: false, msg: "Nhận file bị thiếu, thử lại." };
-    if (detailsForm()) return { ok: false, msg: "Hộp thoại đang có video khác. Đóng nó rồi bấm Tạo → Tải video lên." };
+    if (!parts || parts.some((p) => p === undefined)) return { ok: false, msg: t("file_incomplete") };
+    if (detailsForm()) return { ok: false, msg: t("dialog_busy") };
     const input = document.querySelector(SEL.fileInput);
-    if (!dialog() || !input) return { ok: false, msg: "Hãy bấm Tạo → Tải video lên trên YouTube Studio trước." };
+    if (!dialog() || !input) return { ok: false, msg: t("yt_need_dialog") };
 
     const file = new File(parts.map(b64ToBytes), name, { type: mime || "video/mp4" });
     const dt = new DataTransfer();
@@ -174,14 +174,14 @@
 
     // wait for the details form, then let Studio pre-fill the title before overwriting it
     for (let i = 0; i < 60 && !detailsForm(); i++) await sleep(500);
-    if (!detailsForm()) return { ok: false, msg: "Đã gửi file nhưng chưa thấy màn hình nhập thông tin. Bấm “Điền lại” khi nó hiện ra." };
+    if (!detailsForm()) return { ok: false, msg: t("yt_no_details_after") };
     await sleep(1500);
     const r = fill(video);
     if (!r.ok) return r;
-    if (!autoFinish) { r.msg = "Đã tải lên " + name + ". " + r.msg; return r; }
+    if (!autoFinish) { r.msg = t("uploaded_prefix", { name }) + r.msg; return r; }
     await sleep(800);
     const f = await finishWith(privacy);
-    return { ok: f.ok, finished: f.ok, msg: (f.ok ? "✓ " + name + ": " : "Đã tải lên và điền " + name + ", nhưng ") + f.msg };
+    return { ok: f.ok, finished: f.ok, msg: t(f.ok ? "ok_prefix" : "partial_prefix", { name }) + f.msg };
   }
 
   // Text snapshot of the upload dialog / header for debugging selectors (pasted to an AI assistant).

@@ -8,6 +8,7 @@
 - Thêm trang **Hướng dẫn sử dụng** ngay trong thanh bên (nút **?**), có nút copy câu lệnh để gửi AI.
 - Thêm nút **☕ Gửi cà phê** hiện mã VietQR để ủng hộ nhà phát triển.
 - Hết quyền đọc thư mục (sau khi khởi động lại Chrome): vẫn hiện danh sách đã lưu, đến lúc bấm đăng mới hiện hộp xin quyền, cho phép xong thì đăng tiếp.
+- Hai ngôn ngữ **tiếng Việt / tiếng Anh** (nút VI / EN). Mặc định theo ngôn ngữ trình duyệt; toàn bộ chữ nằm trong `extension/i18n.js`.
 - Gọn giao diện: bỏ ô trạng thái và đoạn giới thiệu Facebook, hướng dẫn chuyển thành thông báo lỗi khi bấm đăng.
 - Thêm lựa chọn chế độ hiển thị trên YouTube: Không công khai (mặc định) / Riêng tư / Công khai.
 - Lưu cài đặt (chế độ hiển thị, thời gian nghỉ) giữa các lần mở.
