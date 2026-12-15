@@ -1,7 +1,7 @@
 # Changelog
 
 ## 1.1.0 — 2026-12-16 · Lên lịch đăng, tag YouTube, link affiliate Facebook
-- **Link affiliate trên Facebook:** trường mới `fb_product_link` (một link hoặc mảng). Khi đăng từng Reel, extension bấm *Thêm sản phẩm*, dán link, xác nhận rồi mới đăng; không gắn được thì dừng, không đăng. Video có link hiện 🛒. Trang Tải lên hàng loạt chưa hỗ trợ, log nhắc tự gắn.
+- **Link affiliate trên Facebook:** trường mới `fb_product_link` (một link hoặc mảng). Khi đăng từng Reel, extension bấm *Thêm sản phẩm*, dán link, xác nhận rồi mới đăng; không gắn được thì dừng, không đăng. Video có link hiện 🛒. Trang Tải lên hàng loạt không có mục Thêm sản phẩm, nên khi đăng hàng loạt, video có link được đăng lần lượt (có nghỉ giữa các video), video không có link vẫn đi qua trang Tải lên hàng loạt.
 - **Lên lịch đăng YouTube:** chế độ hiển thị mới *Lên lịch công khai theo giờ hẹn*. Đặt giờ video đầu và khoảng cách giữa các video; video tải lên ngay, để Riêng tư và tự công khai đúng giờ. Giờ làm tròn lên mốc 15 phút. Mốc lịch tự nối tiếp sau mỗi video, nên lần đăng sau không trùng giờ.
 - `videos.json` có thêm `publish_at` (`YYYY-MM-DD HH:mm`) để đặt giờ riêng cho từng video.
 - **Tag YouTube:** điền ô Thẻ (mục "Hiện thêm") từ trường `tags`: các cụm từ khóa có dấu, đúng chủ đề (ví dụ `"tâm linh dân gian", "kiêng kị"`). Tự bỏ thẻ trùng và cắt cho vừa giới hạn 500 ký tự. `validate.mjs` nhắc video chưa có `tags` hoặc thẻ viết kiểu hashtag.

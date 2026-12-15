@@ -472,15 +472,24 @@ $("batchStart").onclick = async () => {
   if (err) return batchLog(err, "err");
   if (!(await askPermission())) return batchLog(t("no_perm_upload"), "err");
   const queue = videos.filter((v) => picked.has(v.slug) && !done[v.slug]);
-  if (platform === "fb") return fbBulk(queue, tab);
+  if (platform === "fb") return fbBatch(queue, tab);
   if (scheduling()) {
     // check every time before uploading anything, so a typo in publish_at does not stop the batch halfway
     try { for (const v of queue) slotFor(v); } catch (e) { return batchLog(e.message, "err"); }
   }
+  batchLog(t("batch_begin", { n: queue.length, where: platformLabel() }));
+  await runSequential(queue, tab);
+};
+
+const restSeconds = () => {
   const minD = Math.max(10, +$("delayMin").value || 60), maxD = Math.max(minD, +$("delayMax").value || 120);
+  return Math.round(minD + Math.random() * (maxD - minD));
+};
+
+// One video after another with a random pause; stops at the first error. Returns true if all went up.
+async function runSequential(queue, tab) {
   batchRunning = true; stopRequested = false; setBusy(true);
   let ok = 0, fail = 0;
-  batchLog(t("batch_begin", { n: queue.length, where: platformLabel() }));
   for (let i = 0; i < queue.length && !stopRequested; i++) {
     const v = queue[i];
     selected = v.slug; render();
@@ -495,13 +504,33 @@ $("batchStart").onclick = async () => {
       batchLog(t("batch_halt", { site: SITE() }), "err");
       break;
     }
-    if (i < queue.length - 1) await countdown(Math.round(minD + Math.random() * (maxD - minD)));
+    if (i < queue.length - 1) await countdown(restSeconds());
   }
-  batchLog(t("batch_end", { ok, fail, stopped: stopRequested ? t("stopped_suffix") : "" }), fail ? "err" : "ok");
+  const stopped = stopRequested;
+  batchLog(t("batch_end", { ok, fail, stopped: stopped ? t("stopped_suffix") : "" }), fail ? "err" : "ok");
   $("batchNow").textContent = "";
+  selected = null;
   batchRunning = false; stopRequested = false; setBusy(false);
   render();
-};
+  return !fail && !stopped;
+}
+
+// Facebook: the Bulk upload page has no "Add product", so videos with fb_product_link are posted one by one
+// through reels/create first; the rest then go through Bulk upload as before.
+async function fbBatch(queue, tab) {
+  const linked = queue.filter((v) => v.fb_product_link), rest = queue.filter((v) => !v.fb_product_link);
+  if (linked.length) {
+    if (!confirm(t("fb_seq_confirm", { n: linked.length, nums: linked.map((v) => num(v.slug)).join(", "), rest: rest.length }))) return;
+    batchLog(t("fb_seq_begin", { n: linked.length }));
+    if (!(await runSequential(linked, tab))) return;
+    if (!rest.length) return;
+    batchRunning = true; setBusy(true);
+    await countdown(restSeconds());
+    batchRunning = false; setBusy(false);
+    if (stopRequested) { stopRequested = false; $("batchNow").textContent = ""; return batchLog(t("batch_end", { ok: linked.length, fail: 0, stopped: t("stopped_suffix") }), "ok"); }
+  }
+  if (rest.length) return fbBulk(rest, tab);
+}
 
 // Facebook: one pass through Professional Dashboard → Bulk upload.
 async function fbBulk(queue, tab) {
@@ -536,8 +565,6 @@ async function fbBulk(queue, tab) {
     await chrome.storage.local.set({ [doneKey()]: done });
     batchLog(r.msg + t("fb_marked"), "ok");
     if (r.results.some((x) => !x.ok)) batchLog(t("fb_fix_hint"), "err");
-    const withLink = queue.filter((v) => v.fb_product_link).map((v) => num(v.slug));
-    if (withLink.length) batchLog(t("fb_product_bulk", { nums: withLink.join(", ") }), "err");
   } catch (e) {
     batchLog(e.message, "err");
   } finally {
@@ -618,7 +645,6 @@ function platformLabel() {
 }
 function showPlatform() {
   document.querySelectorAll(".tab").forEach((tab) => tab.classList.toggle("on", tab.dataset.p === platform));
-  document.querySelector(".delays").hidden = platform === "fb";
   document.querySelectorAll(".ytonly").forEach((el) => { el.hidden = platform === "fb"; });
   showSchedule();
   pollState();

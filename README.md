@@ -175,7 +175,10 @@ Chạy `node scripts/validate.mjs <thư-mục>` để kiểm tra `tags` và `pub
 **Cần biết:**
 - Không gắn được sản phẩm (không thấy nút, link sai, Facebook không nhận link) thì extension **dừng và không đăng**, để bạn kiểm tra.
 - Trang hoặc trang cá nhân phải được Facebook bật tính năng gắn sản phẩm. Nếu khi tự tạo Reel bạn không thấy mục **Thêm sản phẩm**, extension cũng không làm được.
-- Chế độ **Đăng hàng loạt** trên Facebook (trang *Tải lên hàng loạt*) **không** tự gắn sản phẩm. Log sẽ nhắc những video có link để bạn tự gắn, hoặc đăng các video đó bằng nút ⬆.
+- Trang *Tải lên hàng loạt* của Facebook **không có** mục Thêm sản phẩm, nên khi bấm **Đăng hàng loạt**:
+  - video **có** `fb_product_link` được đăng **lần lượt** qua trang tạo Reel: gắn sản phẩm, đăng công khai, nghỉ 60–150 giây rồi tới video kế. Extension hỏi xác nhận trước khi bắt đầu;
+  - video **không có** link vẫn đi qua trang *Tải lên hàng loạt* như cũ, sau khi các video có link đã đăng xong.
+  - Một video có link bị lỗi thì cả đợt dừng lại, các video sau (kể cả nhóm không có link) chưa đăng.
 - Chỉ áp dụng cho Facebook. Trên YouTube, muốn có link thì viết thẳng vào `description`.
 
 ## ❓ Hỏi đáp

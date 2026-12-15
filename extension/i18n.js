@@ -112,7 +112,8 @@ const I18N = {
     fb_product_no_btn: "Không thấy nút “Thêm sản phẩm” — chưa đăng. Trang/kênh có thể chưa được bật tính năng gắn sản phẩm.",
     fb_product_no_input: "Đã mở “Thêm sản phẩm” nhưng không thấy ô dán liên kết — chưa đăng.",
     fb_product_fail: "Không gắn được liên kết sản phẩm (hộp thêm sản phẩm chưa đóng) — chưa đăng. Kiểm tra link rồi thử lại.",
-    fb_product_bulk: "Trang Tải lên hàng loạt không tự gắn sản phẩm. Hãy tự gắn cho video {nums}, hoặc đăng từng video bằng nút ⬆.",
+    fb_seq_confirm: "{n} video có link sản phẩm ({nums}) sẽ được đăng LẦN LƯỢT và CÔNG KHAI ngay, vì trang Tải lên hàng loạt không có mục Thêm sản phẩm.\n{rest} video còn lại sẽ đi qua trang Tải lên hàng loạt sau đó.\nTiếp tục?",
+    fb_seq_begin: "Đăng lần lượt {n} video có link sản phẩm.",
     did_title: "tiêu đề",
     did_caption: "mô tả",
     did_caption_order: "mô tả (theo thứ tự)",
@@ -223,7 +224,7 @@ const I18N = {
       <li><b>Đăng hàng loạt:</b> extension mở trang <i>Tải lên hàng loạt</i>, gắn tất cả video đã chọn và điền mô tả. <b>Bạn tự kiểm tra rồi bấm Đăng hoặc Lên lịch</b> trên Facebook.</li>
     </ol>
     <p class="note">Mô tả trên Facebook lấy theo <code>fb_description</code>. Nếu không có trường này, extension dùng tiêu đề (bỏ hashtag) và mô tả (bỏ #shorts).</p>
-    <p><b>Gắn link affiliate:</b> thêm <code>fb_product_link</code> (một link, hoặc danh sách nhiều link) vào video trong videos.json. Khi đăng từng video bằng <span class="k">⬆</span>, extension bấm <b>Thêm sản phẩm</b>, dán link, xác nhận rồi mới đăng; không gắn được thì dừng, không đăng. Video có link hiện 🛒 trong danh sách. Trang Tải lên hàng loạt <b>không</b> tự gắn sản phẩm. Trang hoặc trang cá nhân phải được Facebook bật tính năng gắn sản phẩm.</p>
+    <p><b>Gắn link affiliate:</b> thêm <code>fb_product_link</code> (một link, hoặc danh sách nhiều link) vào video trong videos.json. Khi đăng từng video bằng <span class="k">⬆</span>, extension bấm <b>Thêm sản phẩm</b>, dán link, xác nhận rồi mới đăng; không gắn được thì dừng, không đăng. Video có link hiện 🛒 trong danh sách. Trang Tải lên hàng loạt không có mục Thêm sản phẩm, nên khi bấm <b>Đăng hàng loạt</b>, video có link được đăng lần lượt (công khai ngay, có nghỉ giữa các video), video không có link vẫn đi qua trang Tải lên hàng loạt. Trang hoặc trang cá nhân phải được Facebook bật tính năng gắn sản phẩm.</p>
 
     <h3><span class="step">5</span>Ý nghĩa các nút</h3>
     <table>
@@ -353,7 +354,8 @@ const I18N = {
     fb_product_no_btn: "Couldn't find “Add product” — not posted. The page may not have product tagging enabled.",
     fb_product_no_input: "Opened “Add product” but found no box to paste the link — not posted.",
     fb_product_fail: "Couldn't attach the product link (the product box didn't close) — not posted. Check the link and try again.",
-    fb_product_bulk: "Bulk upload doesn't add products. Add them yourself for videos {nums}, or post them one by one with ⬆.",
+    fb_seq_confirm: "{n} video(s) with a product link ({nums}) will be posted ONE BY ONE and PUBLICLY right away, because the Bulk upload page has no Add product.\n{rest} other video(s) go through Bulk upload afterwards.\nContinue?",
+    fb_seq_begin: "Posting {n} video(s) with product links one by one.",
     did_title: "title",
     did_caption: "caption",
     did_caption_order: "caption (by order)",
@@ -460,7 +462,7 @@ const I18N = {
       <li><b>Bulk upload:</b> the extension opens the <i>Bulk upload</i> page, attaches all selected videos and fills the captions. <b>You review and press Post or Schedule</b> on Facebook yourself.</li>
     </ol>
     <p class="note">The Facebook caption comes from <code>fb_description</code>. Without it, the extension uses the title (without hashtags) and the description (without #shorts).</p>
-    <p><b>Affiliate links:</b> add <code>fb_product_link</code> (one link, or a list) to a video in videos.json. When posting one video with <span class="k">⬆</span>, the extension clicks <b>Add product</b>, pastes the link, confirms, then posts; if that fails it stops without posting. Videos with a link show 🛒 in the list. Bulk upload does <b>not</b> add products. Your page or profile must have Facebook's product tagging enabled.</p>
+    <p><b>Affiliate links:</b> add <code>fb_product_link</code> (one link, or a list) to a video in videos.json. When posting one video with <span class="k">⬆</span>, the extension clicks <b>Add product</b>, pastes the link, confirms, then posts; if that fails it stops without posting. Videos with a link show 🛒 in the list. The Bulk upload page has no Add product, so with <b>Bulk upload</b> the videos with a link are posted one by one (public right away, with pauses), and the rest still go through the Bulk upload page. Your page or profile must have Facebook's product tagging enabled.</p>
 
     <h3><span class="step">5</span>What the buttons do</h3>
     <table>
