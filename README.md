@@ -26,7 +26,7 @@ Phần của bạn chỉ là bấm **Load unpacked** một lần, sau đó bấm
 <img src="docs/screenshot.png" width="340" align="right" alt="Thanh bên Upload Helper">
 
 - **YouTube:** tự mở hộp thoại tải lên, gắn file, điền tiêu đề / mô tả, chọn "Không dành cho trẻ em", lưu ở chế độ
-  **Không công khai** (hoặc Riêng tư / Công khai).
+  **Không công khai** (hoặc Riêng tư / Công khai), **điền tag** và **lên lịch công khai** theo giờ hẹn.
 - **Facebook Reels:** đăng từng video, hoặc gắn nhiều video cùng lúc ở trang *Tải lên hàng loạt* và tự điền mô tả.
 - **Đăng hàng loạt** với thời gian nghỉ ngẫu nhiên giữa các video. Gặp lỗi thì dừng lại để bạn kiểm tra.
 - Nhớ video nào đã đăng, tách riêng cho YouTube và Facebook.
@@ -59,6 +59,8 @@ my-shorts/
     "file": "01-vi-sao-bau-troi-mau-xanh.mp4",
     "title": "Vì Sao Bầu Trời Màu Xanh? | Khoa Học Đời Thường #Shorts",
     "description": "Ánh sáng mặt trời có đủ mọi màu…\n\n#khoahoc #shorts",
+    "tags": ["khoa học", "bầu trời", "vì sao"],
+    "publish_at": "2026-12-20 19:00",
     "fb_description": "(tuỳ chọn) mô tả riêng cho Facebook"
   }
 ]
@@ -85,6 +87,66 @@ Trong extension, chọn thư mục **`upload-ready`**.
 
 Thanh bên tự chuyển giữa chế độ YouTube và Facebook theo tab bạn đang mở. Hướng dẫn chi tiết có ngay trong extension: bấm nút **?** trên thanh bên.
 
+## 📅 Lên lịch đăng và tag YouTube
+
+*Có từ bản 1.1.0. Chỉ áp dụng cho YouTube.*
+
+### Lên lịch đăng
+
+Tải video lên trước, để YouTube tự công khai đúng giờ. Ví dụ: tải 7 video tối Chủ nhật, mỗi ngày tự lên 1 video lúc 19:00.
+
+1. Ở mục **Chế độ hiển thị** trong thanh bên, chọn **Lên lịch công khai theo giờ hẹn**.
+2. Điền hai ô vừa hiện ra:
+   - **Video đầu đăng lúc**: giờ video đầu tiên được công khai.
+   - **Các video cách nhau**: số giờ giữa hai video. `24` là mỗi ngày 1 video, `12` là ngày 2 video, `0.5` là cách 30 phút.
+3. Dòng chữ nhỏ bên dưới cho biết video kế tiếp sẽ lên lúc nào. Xem lại cho đúng.
+4. Đăng thử 1 video bằng nút ⬆, rồi tích chọn các video còn lại và bấm **Đăng hàng loạt**.
+
+Extension tải video lên ngay, mở mục **Lên lịch** ở bước *Chế độ hiển thị*, điền ngày giờ rồi bấm **Lên lịch**.
+Trong YouTube Studio, video nằm ở chế độ Riêng tư kèm giờ hẹn, nên bạn vẫn xem lại được trước khi nó lên sóng.
+
+Ví dụ, chọn giờ bắt đầu là 19:00 ngày 20/12 và cách nhau 24 giờ, rồi đăng 3 video:
+
+| Video | Công khai lúc |
+|---|---|
+| 01 | 20/12 19:00 |
+| 02 | 21/12 19:00 |
+| 03 | 22/12 19:00 |
+
+Sau khi đăng xong, ô **Video đầu đăng lúc** tự chuyển sang 23/12 19:00. Hôm sau bạn đăng tiếp thì lịch nối tiếp,
+không bị trùng giờ với các video đã hẹn.
+
+**Muốn mỗi video một giờ riêng:** thêm `publish_at` vào `videos.json`, theo giờ của máy bạn, dạng `YYYY-MM-DD HH:mm`:
+
+```json
+{ "file": "05-tet.mp4", "title": "…", "publish_at": "2027-01-28 06:00" }
+```
+
+Video có `publish_at` dùng đúng giờ đó. Video không có thì lấy mốc kế tiếp trong thanh bên. `publish_at` chỉ có tác dụng
+khi đang chọn **Lên lịch**. Ở chế độ khác, video vẫn lưu Không công khai / Riêng tư / Công khai như thường.
+
+**Cần biết:**
+- YouTube chỉ cho chọn giờ theo mốc 15 phút, nên extension làm tròn **lên**. Ví dụ 19:10 thành 19:15.
+- Giờ đăng phải sau thời điểm bấm đăng ít nhất 20 phút.
+- Trước khi đăng hàng loạt, extension kiểm tra hết các giờ. Chỉ cần một giờ sai hoặc đã qua là không đăng video nào và báo lỗi trong log.
+- Giờ được tính theo múi giờ của máy tính. Nếu kênh để múi giờ khác, hãy xem lại giờ hiển thị trong YouTube Studio sau lần đăng thử đầu tiên.
+
+### Tag YouTube
+
+Extension bấm **Hiện thêm** trong bước *Chi tiết* rồi điền ô **Thẻ**. Có hai cách khai báo trong `videos.json`:
+
+```json
+{ "file": "01-a.mp4", "tags": ["tâm linh", "dân gian", "điềm báo"] }
+{ "file": "02-b.mp4", "tags": "tâm linh, dân gian, điềm báo" }
+```
+
+- Video không có `tags` thì extension lấy các chữ trong `hashtags` làm tag, bỏ dấu `#`.
+  Ví dụ `"hashtags": "#TamLinh #DanGian"` cho ra tag `TamLinh`, `DanGian`. File `videos.json` cũ có `hashtags` vì vậy có tag luôn mà không cần sửa.
+- YouTube giới hạn tổng **500 ký tự** cho tag (tính cả dấu phẩy). Extension bỏ bớt các tag cuối cho vừa và bỏ tag trùng.
+- Tag không được chứa `<` hoặc `>`.
+
+Chạy `node scripts/validate.mjs <thư-mục>` để kiểm tra `tags` và `publish_at` trước khi đăng.
+
 ## ❓ Hỏi đáp
 
 | Gặp chuyện gì | Làm gì |
@@ -94,6 +156,9 @@ Thanh bên tự chuyển giữa chế độ YouTube và Facebook theo tab bạn 
 | Hộp "Cho phép đọc thư mục video" khi bấm đăng | Bấm **Cho phép**. Chrome hỏi lại quyền sau mỗi lần khởi động |
 | Sửa `videos.json` mà danh sách không đổi | Bấm vào thanh bên để extension đọc lại, hoặc bấm **Đổi** và chọn lại thư mục |
 | Đăng nhầm, muốn đăng lại | Nút ↺ trên thẻ video |
+| "Không thấy mục Lên lịch…" / "Chưa đặt được ngày (giờ) lên lịch" | YouTube vừa đổi giao diện. Mở lại hộp thoại tới bước *Chế độ hiển thị*, bấm mở mục **Lên lịch** và hộp chọn ngày, rồi bấm **Copy thông tin trang** và gửi cho AI |
+| "Giờ đăng … đã qua hoặc quá gần" | Sửa ô **Video đầu đăng lúc** hoặc `publish_at` thành giờ sau hiện tại ít nhất 20 phút |
+| "Không điền được tag" | YouTube đổi nút **Hiện thêm** hoặc ô **Thẻ**. Mở tới bước *Chi tiết*, bấm **Hiện thêm**, rồi **Copy thông tin trang** gửi AI |
 | Kênh có nhiều tài khoản thương hiệu | Chuyển sang đúng kênh trong YouTube Studio trước khi bấm đăng |
 | Facebook: muốn đăng lên Page | Chuyển sang trang cá nhân của Page trên Facebook trước |
 | Extension không bấm được nút nào (YouTube/Facebook đổi giao diện) | Bấm **Copy thông tin trang (gửi AI khi lỗi)** ở chân thanh bên, dán cho AI kèm repo này để AI sửa |

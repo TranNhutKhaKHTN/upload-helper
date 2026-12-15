@@ -135,7 +135,12 @@ Quy tắc (định nghĩa đầy đủ ở `videos.schema.json`, file mẫu ở 
 - `slug`: duy nhất, gồm `a-z0-9-`, bắt đầu bằng số thứ tự (`01-…`). Extension dùng slug để nhớ video
   nào đã đăng, vì vậy **không đổi slug, tên file hay thứ tự** của video đã có.
 - `title`: tối đa **100 ký tự**, không có `<` hoặc `>`.
-- `description`: tối đa 5000 ký tự. Hashtag viết thẳng vào đây. Trường `hashtags` **không** được tự điền.
+- `description`: tối đa 5000 ký tự. Hashtag viết thẳng vào đây. Trường `hashtags` **không** được chèn vào title/description (extension chỉ dùng nó làm tag dự phòng).
+- `tags` *(tuỳ chọn)*: thẻ YouTube, mảng chuỗi hoặc chuỗi cách nhau dấu phẩy, tổng ≤ 500 ký tự. Viết 5–15 tag
+  sát nội dung, không thêm `#`. Không có `tags` thì extension lấy các chữ trong `hashtags` (bỏ `#`).
+- `publish_at` *(tuỳ chọn)*: giờ công khai khi người dùng chọn **Lên lịch** trong thanh bên, dạng `YYYY-MM-DD HH:mm`
+  theo giờ máy, mốc 15 phút, ở tương lai. Chỉ ghi khi người dùng đưa lịch cụ thể; nếu họ chỉ nói "mỗi ngày 1 video"
+  thì không cần, vì thanh bên tự chia lịch theo giờ bắt đầu + khoảng cách.
 - `fb_description` *(tuỳ chọn)*: mô tả riêng cho Facebook. Nếu bỏ trống, Facebook dùng title (bỏ hashtag)
   và description (bỏ `#shorts`).
 - `source` *(do script ghi)*: đường dẫn file gốc, để chạy lại không thêm trùng. Giữ nguyên, không xoá.
