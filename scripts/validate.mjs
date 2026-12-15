@@ -57,6 +57,10 @@ data.forEach((v, i) => {
     }
   }
   else noTags++;
+  if (v.fb_product_link !== undefined) {
+    const links = [].concat(v.fb_product_link);
+    if (links.some((x) => typeof x !== "string" || !/^https?:\/\/\S+$/.test(x.trim()))) errors.push(`${at}: "fb_product_link" phải là link http(s) hoặc mảng các link`);
+  }
   if (v.publish_at !== undefined && v.publish_at !== "") {
     const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{1,2}):(\d{2})/.exec(String(v.publish_at));
     const when = m && new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]);

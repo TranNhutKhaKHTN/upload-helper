@@ -285,7 +285,7 @@ function render() {
     cb.onclick = (e) => { e.stopPropagation(); e.preventDefault(); toggle(); };
     el.onclick = toggle;
     el.querySelector(".num").textContent = num(v.slug);
-    el.querySelector(".t").textContent = v.title;
+    el.querySelector(".t").textContent = (platform === "fb" && v.fb_product_link ? "🛒 " : "") + v.title;
     el.title = v.file || v.slug;
     const up = el.querySelector(".up"), rs = el.querySelector(".rs");
     up.disabled = busy || !!done[v.slug];
@@ -536,6 +536,8 @@ async function fbBulk(queue, tab) {
     await chrome.storage.local.set({ [doneKey()]: done });
     batchLog(r.msg + t("fb_marked"), "ok");
     if (r.results.some((x) => !x.ok)) batchLog(t("fb_fix_hint"), "err");
+    const withLink = queue.filter((v) => v.fb_product_link).map((v) => num(v.slug));
+    if (withLink.length) batchLog(t("fb_product_bulk", { nums: withLink.join(", ") }), "err");
   } catch (e) {
     batchLog(e.message, "err");
   } finally {

@@ -27,7 +27,7 @@ Phần của bạn chỉ là bấm **Load unpacked** một lần, sau đó bấm
 
 - **YouTube:** tự mở hộp thoại tải lên, gắn file, điền tiêu đề / mô tả, chọn "Không dành cho trẻ em", lưu ở chế độ
   **Không công khai** (hoặc Riêng tư / Công khai), **điền tag** và **lên lịch công khai** theo giờ hẹn.
-- **Facebook Reels:** đăng từng video, hoặc gắn nhiều video cùng lúc ở trang *Tải lên hàng loạt* và tự điền mô tả.
+- **Facebook Reels:** đăng từng video (có thể **gắn link affiliate** vào mục *Thêm sản phẩm*), hoặc gắn nhiều video cùng lúc ở trang *Tải lên hàng loạt* và tự điền mô tả.
 - **Đăng hàng loạt** với thời gian nghỉ ngẫu nhiên giữa các video. Gặp lỗi thì dừng lại để bạn kiểm tra.
 - Nhớ video nào đã đăng, tách riêng cho YouTube và Facebook.
 - Giao diện **tiếng Việt và tiếng Anh**, đổi bằng nút VI / EN.
@@ -61,7 +61,8 @@ my-shorts/
     "description": "Ánh sáng mặt trời có đủ mọi màu…\n\n#khoahoc #shorts",
     "tags": ["khoa học đời thường", "vì sao bầu trời màu xanh", "hiện tượng tự nhiên"],
     "publish_at": "2026-12-20 19:00",
-    "fb_description": "(tuỳ chọn) mô tả riêng cho Facebook"
+    "fb_description": "(tuỳ chọn) mô tả riêng cho Facebook",
+    "fb_product_link": "(tuỳ chọn) link affiliate gắn vào Thêm sản phẩm trên Facebook"
   }
 ]
 ```
@@ -157,6 +158,26 @@ Không dùng kiểu `#TamLinh` hay `TamLinh` (dính chữ, không dấu), vì ng
 
 Chạy `node scripts/validate.mjs <thư-mục>` để kiểm tra `tags` và `publish_at` trước khi đăng.
 
+## 🛒 Gắn link affiliate cho Reel Facebook
+
+*Có từ bản 1.1.0.* Khi tạo Reel, Facebook có mục **Thêm sản phẩm** để gắn link sản phẩm (link affiliate). Extension điền mục này giúp bạn.
+
+1. Trong `videos.json`, thêm `fb_product_link` cho video cần gắn link. Video nào không cần thì bỏ trống.
+
+   ```json
+   { "file": "03-dau-goi.mp4", "title": "…", "fb_product_link": "https://s.shopee.vn/abc123" }
+   ```
+
+   Gắn nhiều sản phẩm thì ghi dạng danh sách: `"fb_product_link": ["https://…", "https://…"]`.
+2. Mở tab Facebook. Video có link hiện biểu tượng 🛒 trước tiêu đề trong thanh bên.
+3. Bấm ⬆ trên thẻ video. Extension gắn video, điền mô tả, bấm **Thêm sản phẩm**, dán link, xác nhận, rồi mới bấm **Đăng**.
+
+**Cần biết:**
+- Không gắn được sản phẩm (không thấy nút, link sai, Facebook không nhận link) thì extension **dừng và không đăng**, để bạn kiểm tra.
+- Trang hoặc trang cá nhân phải được Facebook bật tính năng gắn sản phẩm. Nếu khi tự tạo Reel bạn không thấy mục **Thêm sản phẩm**, extension cũng không làm được.
+- Chế độ **Đăng hàng loạt** trên Facebook (trang *Tải lên hàng loạt*) **không** tự gắn sản phẩm. Log sẽ nhắc những video có link để bạn tự gắn, hoặc đăng các video đó bằng nút ⬆.
+- Chỉ áp dụng cho Facebook. Trên YouTube, muốn có link thì viết thẳng vào `description`.
+
 ## ❓ Hỏi đáp
 
 | Gặp chuyện gì | Làm gì |
@@ -169,6 +190,7 @@ Chạy `node scripts/validate.mjs <thư-mục>` để kiểm tra `tags` và `pub
 | "Không thấy mục Lên lịch…" / "Chưa đặt được ngày (giờ) lên lịch" | YouTube vừa đổi giao diện. Mở lại hộp thoại tới bước *Chế độ hiển thị*, bấm mở mục **Lên lịch** và hộp chọn ngày, rồi bấm **Copy thông tin trang** và gửi cho AI |
 | "Giờ đăng … đã qua hoặc quá gần" | Sửa ô **Video đầu đăng lúc** hoặc `publish_at` thành giờ sau hiện tại ít nhất 20 phút |
 | "Không điền được tag" | YouTube đổi nút **Hiện thêm** hoặc ô **Thẻ**. Mở tới bước *Chi tiết*, bấm **Hiện thêm**, rồi **Copy thông tin trang** gửi AI |
+| "Không thấy nút Thêm sản phẩm" / "Không gắn được liên kết sản phẩm" | Tự tạo thử một Reel xem có mục **Thêm sản phẩm** không. Có mà extension vẫn lỗi: mở hộp **Thêm sản phẩm** trên trang tạo Reel, bấm **Copy thông tin trang** rồi gửi AI |
 | Kênh có nhiều tài khoản thương hiệu | Chuyển sang đúng kênh trong YouTube Studio trước khi bấm đăng |
 | Facebook: muốn đăng lên Page | Chuyển sang trang cá nhân của Page trên Facebook trước |
 | Extension không bấm được nút nào (YouTube/Facebook đổi giao diện) | Bấm **Copy thông tin trang (gửi AI khi lỗi)** ở chân thanh bên, dán cho AI kèm repo này để AI sửa |

@@ -145,6 +145,8 @@ Quy tắc (định nghĩa đầy đủ ở `videos.schema.json`, file mẫu ở 
   thì không cần, vì thanh bên tự chia lịch theo giờ bắt đầu + khoảng cách.
 - `fb_description` *(tuỳ chọn)*: mô tả riêng cho Facebook. Nếu bỏ trống, Facebook dùng title (bỏ hashtag)
   và description (bỏ `#shorts`).
+- `fb_product_link` *(tuỳ chọn)*: link affiliate (hoặc mảng link) để extension gắn vào mục **Thêm sản phẩm** của Reel
+  Facebook khi đăng từng video. Chỉ ghi khi người dùng đưa link; **không bao giờ tự bịa hay đoán link**.
 - `source` *(do script ghi)*: đường dẫn file gốc, để chạy lại không thêm trùng. Giữ nguyên, không xoá.
 - Thứ tự trong mảng chính là thứ tự đăng.
 
@@ -171,7 +173,7 @@ video đã đăng vẫn được nhớ.
    dán cho bạn kèm mô tả bước bị kẹt.
 2. Đọc đoạn đó (danh sách nút, `id`, `name`, `aria-label`, chữ hiển thị) và sửa:
    - YouTube: `SEL`, `NAV`, `UPLOAD_LABELS`, `CREATE_LABELS` trong `extension/content.js`.
-   - Facebook: `NEXT`, `PUBLISH` và các hàm tìm ô trong `extension/fb-content.js`.
+   - Facebook: `NEXT`, `PUBLISH`, `PRODUCT_LABELS`, `CONFIRM` và các hàm tìm ô trong `extension/fb-content.js`.
 3. Ưu tiên tìm theo thuộc tính ổn định (`name`, `id`, `aria-label`). Khi tìm theo chữ hiển thị, phải
    có **cả tiếng Việt lẫn tiếng Anh**.
 4. Tăng `version` trong `extension/manifest.json`, ghi vào `CHANGELOG.md`, rồi nhờ người dùng bấm ↻

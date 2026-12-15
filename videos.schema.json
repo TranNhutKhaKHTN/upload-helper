@@ -61,6 +61,22 @@
         "description": "Mô tả riêng cho Facebook Reels. Nếu bỏ trống: dùng title (bỏ hashtag) + description (bỏ #shorts).",
         "maxLength": 5000
       },
+      "fb_product_link": {
+        "description": "Link affiliate gắn vào mục “Thêm sản phẩm” của Reel Facebook (chỉ khi đăng từng video bằng nút ⬆). Một link hoặc mảng nhiều link.",
+        "oneOf": [
+          {
+            "type": "string",
+            "pattern": "^https?://"
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^https?://"
+            }
+          }
+        ]
+      },
       "source": {
         "type": "string",
         "description": "Do scripts/prepare-folder.mjs ghi: đường dẫn file gốc (tương đối so với thư mục gốc). Dùng để chạy lại không thêm trùng. Không cần sửa."

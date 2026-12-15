@@ -108,6 +108,11 @@ const I18N = {
     fb_not_filled: "chưa điền được mô tả — dán thủ công (nút Copy)",
     fb_marked: " Video điền xong đã được đánh dấu “Đã đăng” — bỏ tích nếu bạn không đăng.",
     fb_fix_hint: "Nếu điền lỗi: bấm “Copy thông tin trang” và gửi cho AI của bạn để sửa.",
+    fb_product_ok: "Đã gắn {n} sản phẩm.",
+    fb_product_no_btn: "Không thấy nút “Thêm sản phẩm” — chưa đăng. Trang/kênh có thể chưa được bật tính năng gắn sản phẩm.",
+    fb_product_no_input: "Đã mở “Thêm sản phẩm” nhưng không thấy ô dán liên kết — chưa đăng.",
+    fb_product_fail: "Không gắn được liên kết sản phẩm (hộp thêm sản phẩm chưa đóng) — chưa đăng. Kiểm tra link rồi thử lại.",
+    fb_product_bulk: "Trang Tải lên hàng loạt không tự gắn sản phẩm. Hãy tự gắn cho video {nums}, hoặc đăng từng video bằng nút ⬆.",
     did_title: "tiêu đề",
     did_caption: "mô tả",
     did_caption_order: "mô tả (theo thứ tự)",
@@ -185,7 +190,8 @@ const I18N = {
     "description": "Mô tả… #hashtag",
     "tags": ["tâm linh dân gian", "kiêng kị", "tâm linh việt nam"],
     "publish_at": "2026-12-20 19:00",
-    "fb_description": "Mô tả riêng cho Facebook (tuỳ chọn)"
+    "fb_description": "Mô tả riêng cho Facebook (tuỳ chọn)",
+    "fb_product_link": "https://link-affiliate-cua-ban (tuỳ chọn)"
   }
 ]</pre>
       <p class="muted">Chỉ <code>file</code> là bắt buộc, và phải trùng chính xác với tên file video. Thứ tự trong file chính là thứ tự đăng. <code>tags</code> là thẻ YouTube: các cụm từ khóa có dấu, đúng chủ đề, như người xem gõ tìm (ví dụ <i>tâm linh dân gian, kiêng kị, tâm linh việt nam</i>). <code>publish_at</code> chỉ dùng khi chọn <b>Lên lịch</b>.</p>
@@ -217,6 +223,7 @@ const I18N = {
       <li><b>Đăng hàng loạt:</b> extension mở trang <i>Tải lên hàng loạt</i>, gắn tất cả video đã chọn và điền mô tả. <b>Bạn tự kiểm tra rồi bấm Đăng hoặc Lên lịch</b> trên Facebook.</li>
     </ol>
     <p class="note">Mô tả trên Facebook lấy theo <code>fb_description</code>. Nếu không có trường này, extension dùng tiêu đề (bỏ hashtag) và mô tả (bỏ #shorts).</p>
+    <p><b>Gắn link affiliate:</b> thêm <code>fb_product_link</code> (một link, hoặc danh sách nhiều link) vào video trong videos.json. Khi đăng từng video bằng <span class="k">⬆</span>, extension bấm <b>Thêm sản phẩm</b>, dán link, xác nhận rồi mới đăng; không gắn được thì dừng, không đăng. Video có link hiện 🛒 trong danh sách. Trang Tải lên hàng loạt <b>không</b> tự gắn sản phẩm. Trang hoặc trang cá nhân phải được Facebook bật tính năng gắn sản phẩm.</p>
 
     <h3><span class="step">5</span>Ý nghĩa các nút</h3>
     <table>
@@ -342,6 +349,11 @@ const I18N = {
     fb_not_filled: "caption not filled — paste it manually (Copy button)",
     fb_marked: " Filled videos are marked “Posted” — untick any you don't publish.",
     fb_fix_hint: "If fields were filled wrongly: press “Copy page info” and send it to your AI to fix.",
+    fb_product_ok: "Added {n} product(s).",
+    fb_product_no_btn: "Couldn't find “Add product” — not posted. The page may not have product tagging enabled.",
+    fb_product_no_input: "Opened “Add product” but found no box to paste the link — not posted.",
+    fb_product_fail: "Couldn't attach the product link (the product box didn't close) — not posted. Check the link and try again.",
+    fb_product_bulk: "Bulk upload doesn't add products. Add them yourself for videos {nums}, or post them one by one with ⬆.",
     did_title: "title",
     did_caption: "caption",
     did_caption_order: "caption (by order)",
@@ -415,7 +427,8 @@ const I18N = {
     "description": "Description… #hashtag",
     "tags": ["folk beliefs", "superstitions", "vietnamese culture"],
     "publish_at": "2026-12-20 19:00",
-    "fb_description": "Separate Facebook caption (optional)"
+    "fb_description": "Separate Facebook caption (optional)",
+    "fb_product_link": "https://your-affiliate-link (optional)"
   }
 ]</pre>
       <p class="muted">Only <code>file</code> is required and it must match the video's file name exactly. The order in the file is the upload order. <code>tags</code> are YouTube tags: keyword phrases about the topic, the way viewers search (e.g. <i>folk beliefs, vietnamese superstitions</i>). <code>publish_at</code> is only used with <b>Schedule</b>.</p>
@@ -447,6 +460,7 @@ const I18N = {
       <li><b>Bulk upload:</b> the extension opens the <i>Bulk upload</i> page, attaches all selected videos and fills the captions. <b>You review and press Post or Schedule</b> on Facebook yourself.</li>
     </ol>
     <p class="note">The Facebook caption comes from <code>fb_description</code>. Without it, the extension uses the title (without hashtags) and the description (without #shorts).</p>
+    <p><b>Affiliate links:</b> add <code>fb_product_link</code> (one link, or a list) to a video in videos.json. When posting one video with <span class="k">⬆</span>, the extension clicks <b>Add product</b>, pastes the link, confirms, then posts; if that fails it stops without posting. Videos with a link show 🛒 in the list. Bulk upload does <b>not</b> add products. Your page or profile must have Facebook's product tagging enabled.</p>
 
     <h3><span class="step">5</span>What the buttons do</h3>
     <table>

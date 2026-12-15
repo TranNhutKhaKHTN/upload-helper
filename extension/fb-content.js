@@ -90,9 +90,66 @@
   async function fill(video) {
     const box = await reachCaption();
     if (!box) return { ok: false, msg: t("fb_no_caption") };
-    return (await setCaption(box, caption(video)))
-      ? { ok: true, msg: t("fb_caption_ok") }
-      : { ok: false, msg: t("fb_caption_fail", { box: describe(box) }) };
+    if (!(await setCaption(box, caption(video)))) return { ok: false, msg: t("fb_caption_fail", { box: describe(box) }) };
+    const links = productLinks(video);
+    if (!links.length) return { ok: true, msg: t("fb_caption_ok") };
+    for (const link of links) {
+      const r = await addProduct(link);
+      if (!r.ok) return { ok: false, msg: t("fb_caption_ok") + " " + r.msg };
+    }
+    return { ok: true, msg: t("fb_caption_ok") + " " + t("fb_product_ok", { n: links.length }) };
+  }
+
+  // ---- "Thêm sản phẩm" / "Add product": attach affiliate product links to the reel ----
+  // fb_product_link in videos.json: one URL or an array of URLs.
+  const productLinks = (v) => [].concat(v.fb_product_link ?? []).map((s) => String(s).trim()).filter(Boolean);
+  const PRODUCT_LABELS = ["thêm sản phẩm", "add product", "add products", "gắn thẻ sản phẩm", "tag product", "tag products",
+    "thêm liên kết sản phẩm", "add product link", "liên kết sản phẩm", "product link", "sản phẩm", "products"];
+  const LINK_HINT = /liên kết|link|url|đường dẫn|dán|paste|https?:/i;
+  const CONFIRM = ["thêm", "add", "lưu", "save", "xong", "done", "áp dụng", "apply", "xác nhận", "confirm", "tiếp", "next", "gắn thẻ", "tag"];
+
+  // The entry point is a button or a row whose first line of text is one of the labels.
+  function findProductButton() {
+    for (const el of document.querySelectorAll('[role="button"], button, [role="link"], [role="menuitem"]')) {
+      if (!visible(el) || el.closest('[role="dialog"][aria-label*="sản phẩm" i], [role="dialog"][aria-label*="product" i]')) continue;
+      const first = ((el.getAttribute("aria-label") || el.innerText || "").split("\n")[0] || "").trim().toLowerCase();
+      if (PRODUCT_LABELS.includes(first)) return el;
+    }
+    return null;
+  }
+  // Topmost visible dialog (the product picker opens above the reel composer).
+  const topDialog = () => [...document.querySelectorAll('[role="dialog"]')].filter(visible).pop() || null;
+  function linkField(root) {
+    const fields = editables(root).filter((el) => !CAPTION_HINT.test(fieldHint(el)) || LINK_HINT.test(fieldHint(el)));
+    return fields.find((el) => LINK_HINT.test(fieldHint(el))) || (fields.length === 1 ? fields[0] : null);
+  }
+  function findIn(root, labels) {
+    for (const el of root.querySelectorAll('[role="button"], button')) {
+      if (enabled(el) && labels.includes(label(el))) return el;
+    }
+    return null;
+  }
+
+  async function addProduct(link) {
+    const btn = await waitFor(findProductButton, 5000);
+    if (!btn) return { ok: false, msg: t("fb_product_no_btn") };
+    const composer = topDialog();
+    btn.click();
+    const dlg = await waitFor(() => { const d = topDialog(); return d && d !== composer && linkField(d) ? d : null; }, 8000)
+      || await waitFor(() => { const d = topDialog(); return d && linkField(d) ? d : null; }, 2000);
+    if (!dlg) return { ok: false, msg: t("fb_product_no_input") };
+    const field = linkField(dlg);
+    if (!(await setInput(field, link))) return { ok: false, msg: t("fb_product_no_input") };
+    await sleep(2500); // Facebook looks up the product behind the link
+    // Click Add / Save / Done until the picker closes (some flows confirm twice).
+    for (let i = 0; i < 4 && visible(dlg) && dlg.isConnected; i++) {
+      const ok = await waitFor(() => findIn(dlg, CONFIRM), 15000);
+      if (!ok) break;
+      ok.click();
+      await sleep(1800);
+    }
+    if (visible(dlg) && dlg.isConnected) return { ok: false, msg: t("fb_product_fail") };
+    return { ok: true };
   }
 
   async function publish() {
