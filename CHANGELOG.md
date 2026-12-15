@@ -3,7 +3,7 @@
 ## 1.1.0 — 2026-12-16 · Lên lịch đăng và tag YouTube
 - **Lên lịch đăng YouTube:** chế độ hiển thị mới *Lên lịch công khai theo giờ hẹn*. Đặt giờ video đầu và khoảng cách giữa các video; video tải lên ngay, để Riêng tư và tự công khai đúng giờ. Giờ làm tròn lên mốc 15 phút. Mốc lịch tự nối tiếp sau mỗi video, nên lần đăng sau không trùng giờ.
 - `videos.json` có thêm `publish_at` (`YYYY-MM-DD HH:mm`) để đặt giờ riêng cho từng video.
-- **Tag YouTube:** điền ô Thẻ (mục "Hiện thêm") từ trường `tags` (mảng hoặc chuỗi cách nhau dấu phẩy); không có `tags` thì lấy các chữ trong `hashtags` (bỏ #). Tự cắt cho vừa giới hạn 500 ký tự.
+- **Tag YouTube:** điền ô Thẻ (mục "Hiện thêm") từ trường `tags`: các cụm từ khóa có dấu, đúng chủ đề (ví dụ `"tâm linh dân gian", "kiêng kị"`). Tự bỏ thẻ trùng và cắt cho vừa giới hạn 500 ký tự. `validate.mjs` nhắc video chưa có `tags` hoặc thẻ viết kiểu hashtag.
 - Lên lịch hàng loạt kiểm tra trước mọi giờ đăng; giờ sai hoặc đã qua thì không đăng video nào.
 - Không đặt được ngày/giờ hay tag thì dừng và báo lỗi, không lưu video sai.
 - Nút **Copy thông tin trang** chụp thêm hộp chọn ngày lên lịch.

@@ -183,12 +183,12 @@ function normalize(list) {
   });
 }
 
-// YouTube tags: "tags" (array or "a, b, c"), else the words of "hashtags" without "#".
+// YouTube tags come only from "tags" (array or "a, b, c"): keyword phrases people search for, e.g.
+// "tâm linh dân gian". "hashtags" is not used, since "#TamLinh" makes a poor tag.
 // YouTube allows 500 characters in total: commas count, and a tag with spaces counts its quotes too.
 const TAGS_MAX = 500;
 function normTags(v) {
-  let raw = v.tags;
-  if (raw == null || raw === "") raw = typeof v.hashtags === "string" ? v.hashtags.split(/\s+/) : [];
+  let raw = v.tags ?? [];
   if (typeof raw === "string") raw = raw.split(",");
   if (!Array.isArray(raw)) return [];
   const out = [], seen = new Set();

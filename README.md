@@ -59,7 +59,7 @@ my-shorts/
     "file": "01-vi-sao-bau-troi-mau-xanh.mp4",
     "title": "Vì Sao Bầu Trời Màu Xanh? | Khoa Học Đời Thường #Shorts",
     "description": "Ánh sáng mặt trời có đủ mọi màu…\n\n#khoahoc #shorts",
-    "tags": ["khoa học", "bầu trời", "vì sao"],
+    "tags": ["khoa học đời thường", "vì sao bầu trời màu xanh", "hiện tượng tự nhiên"],
     "publish_at": "2026-12-20 19:00",
     "fb_description": "(tuỳ chọn) mô tả riêng cho Facebook"
   }
@@ -136,12 +136,22 @@ khi đang chọn **Lên lịch**. Ở chế độ khác, video vẫn lưu Không
 Extension bấm **Hiện thêm** trong bước *Chi tiết* rồi điền ô **Thẻ**. Có hai cách khai báo trong `videos.json`:
 
 ```json
-{ "file": "01-a.mp4", "tags": ["tâm linh", "dân gian", "điềm báo"] }
-{ "file": "02-b.mp4", "tags": "tâm linh, dân gian, điềm báo" }
+{ "file": "01-a.mp4", "tags": ["tâm linh dân gian", "kiêng kị", "tâm linh việt nam"] }
+{ "file": "02-b.mp4", "tags": "tâm linh dân gian, kiêng kị, tâm linh việt nam" }
 ```
 
-- Video không có `tags` thì extension lấy các chữ trong `hashtags` làm tag, bỏ dấu `#`.
-  Ví dụ `"hashtags": "#TamLinh #DanGian"` cho ra tag `TamLinh`, `DanGian`. File `videos.json` cũ có `hashtags` vì vậy có tag luôn mà không cần sửa.
+**Thẻ là từ khóa, không phải hashtag.** Mỗi thẻ là một cụm từ có dấu, đúng chủ đề, viết như người xem gõ vào ô tìm kiếm.
+Nên có 5–15 thẻ, đi từ chung tới cụ thể:
+
+| Loại thẻ | Ví dụ (video "Mèo đen chạy qua nhà là điềm gì") |
+|---|---|
+| Chủ đề chung của kênh | `tâm linh dân gian`, `tâm linh việt nam` |
+| Nhóm nội dung | `kiêng kị`, `điềm báo`, `mê tín dân gian` |
+| Đúng nội dung video | `mèo đen chạy qua nhà`, `mèo đen là điềm gì` |
+| Tên series | `tâm linh dân gian việt nam` |
+
+Không dùng kiểu `#TamLinh` hay `TamLinh` (dính chữ, không dấu), vì người xem không gõ như vậy. Trường `hashtags`
+**không** được dùng làm thẻ: video không có `tags` thì ô Thẻ để trống, và `validate.mjs` sẽ nhắc.
 - YouTube giới hạn tổng **500 ký tự** cho tag (tính cả dấu phẩy). Extension bỏ bớt các tag cuối cho vừa và bỏ tag trùng.
 - Tag không được chứa `<` hoặc `>`.
 

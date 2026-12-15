@@ -34,10 +34,10 @@
       },
       "hashtags": {
         "type": "string",
-        "description": "Nếu không có `tags`, các chữ trong hashtags (bỏ dấu #) được dùng làm thẻ YouTube. Extension KHÔNG chèn trường này vào title/description."
+        "description": "Chỉ để tham khảo, extension KHÔNG dùng trường này. Muốn có hashtag thì viết thẳng vào title/description; thẻ YouTube thì ghi ở `tags`."
       },
       "tags": {
-        "description": "Thẻ (tag) YouTube, điền vào ô Thẻ ở mục “Hiện thêm”. Mảng chuỗi hoặc chuỗi cách nhau bằng dấu phẩy. Tổng tối đa 500 ký tự (tính cả dấu phẩy); phần vượt bị bỏ.",
+        "description": "Thẻ (tag) YouTube, điền vào ô Thẻ ở mục “Hiện thêm”. Là cụm từ khóa có dấu, đúng chủ đề, như người xem gõ tìm kiếm (ví dụ: tâm linh dân gian, kiêng kị, tâm linh việt nam). Không dùng hashtag dính chữ kiểu TamLinh. Mảng chuỗi hoặc chuỗi cách nhau bằng dấu phẩy. Tổng tối đa 500 ký tự (tính cả dấu phẩy); phần vượt bị bỏ.",
         "oneOf": [
           {
             "type": "array",

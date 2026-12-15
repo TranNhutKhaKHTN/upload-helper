@@ -183,12 +183,12 @@ const I18N = {
     "file": "01-ten-video.mp4",
     "title": "Tiêu đề (tối đa 100 ký tự)",
     "description": "Mô tả… #hashtag",
-    "tags": ["tag 1", "tag 2"],
+    "tags": ["tâm linh dân gian", "kiêng kị", "tâm linh việt nam"],
     "publish_at": "2026-12-20 19:00",
     "fb_description": "Mô tả riêng cho Facebook (tuỳ chọn)"
   }
 ]</pre>
-      <p class="muted">Chỉ <code>file</code> là bắt buộc, và phải trùng chính xác với tên file video. Thứ tự trong file chính là thứ tự đăng. <code>tags</code> là thẻ YouTube (không có thì lấy các chữ trong <code>hashtags</code>, bỏ dấu #). <code>publish_at</code> chỉ dùng khi chọn <b>Lên lịch</b>.</p>
+      <p class="muted">Chỉ <code>file</code> là bắt buộc, và phải trùng chính xác với tên file video. Thứ tự trong file chính là thứ tự đăng. <code>tags</code> là thẻ YouTube: các cụm từ khóa có dấu, đúng chủ đề, như người xem gõ tìm (ví dụ <i>tâm linh dân gian, kiêng kị, tâm linh việt nam</i>). <code>publish_at</code> chỉ dùng khi chọn <b>Lên lịch</b>.</p>
     </details>
 
     <h3><span class="step">2</span>Chọn thư mục</h3>
@@ -413,12 +413,12 @@ const I18N = {
     "file": "01-my-video.mp4",
     "title": "Title (max 100 characters)",
     "description": "Description… #hashtag",
-    "tags": ["tag 1", "tag 2"],
+    "tags": ["folk beliefs", "superstitions", "vietnamese culture"],
     "publish_at": "2026-12-20 19:00",
     "fb_description": "Separate Facebook caption (optional)"
   }
 ]</pre>
-      <p class="muted">Only <code>file</code> is required and it must match the video's file name exactly. The order in the file is the upload order. <code>tags</code> are YouTube tags (if missing, the words of <code>hashtags</code> without #). <code>publish_at</code> is only used with <b>Schedule</b>.</p>
+      <p class="muted">Only <code>file</code> is required and it must match the video's file name exactly. The order in the file is the upload order. <code>tags</code> are YouTube tags: keyword phrases about the topic, the way viewers search (e.g. <i>folk beliefs, vietnamese superstitions</i>). <code>publish_at</code> is only used with <b>Schedule</b>.</p>
     </details>
 
     <h3><span class="step">2</span>Choose the folder</h3>

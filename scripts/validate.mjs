@@ -21,6 +21,7 @@ if (!data.length) errors.push("Danh sách rỗng.");
 
 const VIDEO_RE = /\.(mp4|mov|m4v|webm)$/i;
 const slugs = new Map(), files = new Map();
+let noTags = 0;
 data.forEach((v, i) => {
   const at = `#${i + 1}${v && v.file ? ` (${v.file})` : ""}`;
   if (!v || typeof v !== "object" || Array.isArray(v)) return errors.push(`${at}: phải là object { … }`);
@@ -51,8 +52,11 @@ data.forEach((v, i) => {
       const total = clean.reduce((n, x, k) => n + len(x) + (x.includes(" ") ? 2 : 0) + (k ? 1 : 0), 0);
       if (total > 500) warns.push(`${at}: tags dài ${total} ký tự (YouTube cho tối đa 500), phần vượt sẽ bị bỏ`);
       if (clean.some((x) => /[<>]/.test(x))) errors.push(`${at}: tag không được chứa < hoặc >`);
+      const bad = tags.map((x) => x.trim()).filter((x) => /^#|\p{Ll}\p{Lu}/u.test(x));
+      if (bad.length) warns.push(`${at}: tag nên là cụm từ khóa có dấu, cách nhau bằng dấu cách (ví dụ "tâm linh dân gian"), không viết dính kiểu hashtag: ${bad.slice(0, 3).join(", ")}`);
     }
   }
+  else noTags++;
   if (v.publish_at !== undefined && v.publish_at !== "") {
     const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{1,2}):(\d{2})/.exec(String(v.publish_at));
     const when = m && new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]);
@@ -61,6 +65,8 @@ data.forEach((v, i) => {
     else if (when.getMinutes() % 15) warns.push(`${at}: publish_at sẽ được làm tròn lên mốc 15 phút`);
   }
 });
+
+if (noTags) warns.push(`${noTags} video chưa có "tags" (thẻ YouTube). Nên thêm 5–15 cụm từ khóa đúng chủ đề, ví dụ ["tâm linh dân gian", "kiêng kị", "tâm linh việt nam"]`);
 
 if (fs.existsSync(dir)) {
   const extra = fs.readdirSync(dir).filter((f) => VIDEO_RE.test(f) && !files.has(f));
