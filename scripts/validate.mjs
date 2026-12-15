@@ -34,7 +34,7 @@ data.forEach((v, i) => {
   if (v.slug !== undefined && !/^[a-z0-9][a-z0-9-]*$/.test(v.slug)) warns.push(`${at}: slug nên chỉ gồm a-z, 0-9 và dấu "-"`);
   if (slugs.has(slug)) errors.push(`${at}: trùng slug "${slug}" với #${slugs.get(slug)}`); else slugs.set(slug, i + 1);
 
-  for (const k of ["title", "description", "fb_description", "hashtags", "slug"])
+  for (const k of ["title", "description", "fb_description", "hashtags", "slug", "publish_at"])
     if (v[k] !== undefined && typeof v[k] !== "string") errors.push(`${at}: "${k}" phải là chuỗi`);
   const t = typeof v.title === "string" ? v.title : "";
   const d = typeof v.description === "string" ? v.description : "";
@@ -43,7 +43,23 @@ data.forEach((v, i) => {
   if (/[<>]/.test(t + d)) errors.push(`${at}: YouTube không cho phép dấu < hoặc > trong title/description`);
   if (len(d) > 5000) errors.push(`${at}: description dài ${len(d)} ký tự (tối đa 5000)`);
   if (typeof v.fb_description === "string" && len(v.fb_description) > 5000) errors.push(`${at}: fb_description quá 5000 ký tự`);
-  if (v.hashtags && !(t + d).includes(v.hashtags.split(/\s+/)[0])) warns.push(`${at}: "hashtags" không được tự điền, hãy đưa vào title/description nếu muốn`);
+  if (v.tags !== undefined) {
+    const tags = typeof v.tags === "string" ? v.tags.split(",") : v.tags;
+    if (!Array.isArray(tags) || tags.some((x) => typeof x !== "string")) errors.push(`${at}: "tags" phải là mảng chuỗi hoặc chuỗi cách nhau bằng dấu phẩy`);
+    else {
+      const clean = tags.map((x) => x.replace(/^#+/, "").trim()).filter(Boolean);
+      const total = clean.reduce((n, x, k) => n + len(x) + (x.includes(" ") ? 2 : 0) + (k ? 1 : 0), 0);
+      if (total > 500) warns.push(`${at}: tags dài ${total} ký tự (YouTube cho tối đa 500), phần vượt sẽ bị bỏ`);
+      if (clean.some((x) => /[<>]/.test(x))) errors.push(`${at}: tag không được chứa < hoặc >`);
+    }
+  }
+  if (v.publish_at !== undefined && v.publish_at !== "") {
+    const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{1,2}):(\d{2})/.exec(String(v.publish_at));
+    const when = m && new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]);
+    if (!when || isNaN(when)) errors.push(`${at}: publish_at "${v.publish_at}" phải có dạng YYYY-MM-DD HH:mm`);
+    else if (when < Date.now()) warns.push(`${at}: publish_at ${v.publish_at} đã qua, lên lịch sẽ báo lỗi`);
+    else if (when.getMinutes() % 15) warns.push(`${at}: publish_at sẽ được làm tròn lên mốc 15 phút`);
+  }
 });
 
 if (fs.existsSync(dir)) {

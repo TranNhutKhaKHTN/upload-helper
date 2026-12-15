@@ -45,7 +45,19 @@
       <option value="UNLISTED" data-i18n="priv_UNLISTED_opt"></option>
       <option value="PRIVATE" data-i18n="priv_PRIVATE"></option>
       <option value="PUBLIC" data-i18n="priv_PUBLIC"></option>
+      <option value="SCHEDULE" data-i18n="priv_SCHEDULE_opt"></option>
     </select>
+  </div>
+  <div id="schedRow" class="sched" hidden>
+    <div class="row">
+      <span data-i18n="sched_start_label"></span>
+      <input id="schedStart" type="datetime-local" step="900">
+    </div>
+    <div class="row">
+      <span data-i18n="sched_gap_label"></span>
+      <span><input id="schedGap" type="number" min="0.25" step="0.25" value="24"> <span data-i18n="hours"></span></span>
+    </div>
+    <div id="schedHint" class="muted small"></div>
   </div>
   <div class="row delays">
     <span data-i18n="delay_label"></span>

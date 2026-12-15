@@ -20,6 +20,15 @@ const I18N = {
     priv_UNLISTED: "Không công khai",
     priv_PRIVATE: "Riêng tư",
     priv_PUBLIC: "Công khai",
+    priv_SCHEDULE: "Lên lịch",
+    priv_SCHEDULE_opt: "Lên lịch công khai theo giờ hẹn",
+    sched_start_label: "Video đầu đăng lúc",
+    sched_gap_label: "Các video cách nhau",
+    hours: "giờ",
+    sched_hint: "Video kế tiếp: {when}. Video có publish_at trong videos.json dùng giờ riêng. Trước giờ hẹn video ở chế độ Riêng tư.",
+    sched_bad_start: "Giờ bắt đầu không hợp lệ.",
+    sched_bad_json: "publish_at \"{val}\" không đúng dạng YYYY-MM-DD HH:mm.",
+    sched_past: "Giờ đăng {when} đã qua hoặc quá gần (cần sau hiện tại ít nhất 20 phút).",
     delay_label: "Nghỉ giữa video",
     seconds: "giây",
     batch_start: "Đăng hàng loạt",
@@ -103,6 +112,14 @@ const I18N = {
     did_caption: "mô tả",
     did_caption_order: "mô tả (theo thứ tự)",
     did_kids: "không dành cho trẻ em",
+    did_tags: "{n} tag",
+    yt_tags_fail: "Không điền được tag (không thấy ô Thẻ sau khi bấm “Hiện thêm”).",
+    yt_scheduled: "Đã lên lịch công khai lúc {when}.",
+    yt_sched_bad: "Giờ lên lịch không hợp lệ.",
+    yt_sched_no_toggle: "Không thấy mục “Lên lịch” ở bước Chế độ hiển thị.",
+    yt_sched_date_fail: "Chưa đặt được ngày lên lịch",
+    yt_sched_date_fmt: "Không nhận ra định dạng ngày của YouTube (“{shown}”).",
+    yt_sched_time_fail: "Chưa đặt được giờ lên lịch",
 
     // ---- copy page info ----
     dump_no_tab: "Hãy mở tab YouTube Studio hoặc Facebook đang bị lỗi.",
@@ -166,10 +183,12 @@ const I18N = {
     "file": "01-ten-video.mp4",
     "title": "Tiêu đề (tối đa 100 ký tự)",
     "description": "Mô tả… #hashtag",
+    "tags": ["tag 1", "tag 2"],
+    "publish_at": "2026-12-20 19:00",
     "fb_description": "Mô tả riêng cho Facebook (tuỳ chọn)"
   }
 ]</pre>
-      <p class="muted">Chỉ <code>file</code> là bắt buộc, và phải trùng chính xác với tên file video. Thứ tự trong file chính là thứ tự đăng.</p>
+      <p class="muted">Chỉ <code>file</code> là bắt buộc, và phải trùng chính xác với tên file video. Thứ tự trong file chính là thứ tự đăng. <code>tags</code> là thẻ YouTube (không có thì lấy các chữ trong <code>hashtags</code>, bỏ dấu #). <code>publish_at</code> chỉ dùng khi chọn <b>Lên lịch</b>.</p>
     </details>
 
     <h3><span class="step">2</span>Chọn thư mục</h3>
@@ -186,9 +205,10 @@ const I18N = {
       <li>Chọn <b>Chế độ hiển thị</b>. Nên để <b>Không công khai</b> để kiểm tra trước, sau đó mới công khai.</li>
       <li>Đăng thử 1 video bằng nút <span class="k">⬆</span> trên thẻ video.</li>
       <li>Thấy ổn thì tích chọn nhiều video (hoặc bấm <b>Chọn tất cả chưa đăng</b>), rồi bấm <b>Đăng hàng loạt</b>.</li>
-      <li>Extension tự mở hộp thoại tải lên, điền tiêu đề và mô tả, chọn "Không dành cho trẻ em" rồi lưu. Giữa hai video có một khoảng nghỉ ngẫu nhiên. Bấm <b>■ Dừng</b> nếu muốn dừng sau video đang chạy.</li>
+      <li>Extension tự mở hộp thoại tải lên, điền tiêu đề, mô tả và tag, chọn "Không dành cho trẻ em" rồi lưu. Giữa hai video có một khoảng nghỉ ngẫu nhiên. Bấm <b>■ Dừng</b> nếu muốn dừng sau video đang chạy.</li>
     </ol>
     <p class="note">Trong lúc extension đang đăng, đừng bấm vào tab YouTube Studio và đừng đóng tab đó.</p>
+    <p><b>Lên lịch đăng:</b> chọn <b>Lên lịch công khai theo giờ hẹn</b>, đặt giờ đăng video đầu và khoảng cách giữa các video (ví dụ 24 giờ = mỗi ngày 1 video). Video được tải lên ngay, để Riêng tư và tự công khai đúng giờ. Giờ được làm tròn lên mốc 15 phút, theo giờ của máy. Video có <code>publish_at</code> trong videos.json dùng giờ đó. Sau mỗi video, giờ bắt đầu tự lùi sang mốc kế tiếp, nên lần đăng sau sẽ nối tiếp lịch.</p>
 
     <h3><span class="step">4</span>Đăng lên Facebook</h3>
     <ol>
@@ -239,6 +259,15 @@ const I18N = {
     priv_UNLISTED: "Unlisted",
     priv_PRIVATE: "Private",
     priv_PUBLIC: "Public",
+    priv_SCHEDULE: "Scheduled",
+    priv_SCHEDULE_opt: "Schedule to go public at a set time",
+    sched_start_label: "First video goes live",
+    sched_gap_label: "Time between videos",
+    hours: "hours",
+    sched_hint: "Next video: {when}. Videos with publish_at in videos.json use their own time. Until then they stay Private.",
+    sched_bad_start: "The start time is not valid.",
+    sched_bad_json: "publish_at \"{val}\" must look like YYYY-MM-DD HH:mm.",
+    sched_past: "Publish time {when} has passed or is too close (needs to be at least 20 minutes from now).",
     delay_label: "Pause between videos",
     seconds: "sec",
     batch_start: "Bulk upload",
@@ -317,6 +346,14 @@ const I18N = {
     did_caption: "caption",
     did_caption_order: "caption (by order)",
     did_kids: "not made for kids",
+    did_tags: "{n} tags",
+    yt_tags_fail: "Couldn't add tags (no Tags box after clicking “Show more”).",
+    yt_scheduled: "Scheduled to go public at {when}.",
+    yt_sched_bad: "The schedule time is not valid.",
+    yt_sched_no_toggle: "Couldn't find “Schedule” on the Visibility step.",
+    yt_sched_date_fail: "Couldn't set the schedule date",
+    yt_sched_date_fmt: "Couldn't read YouTube's date format (“{shown}”).",
+    yt_sched_time_fail: "Couldn't set the schedule time",
 
     dump_no_tab: "Open the YouTube Studio or Facebook tab that has the problem.",
     dump_done: "Page info copied ({n} lines). Paste it to your AI with a description of the problem.",
@@ -376,10 +413,12 @@ const I18N = {
     "file": "01-my-video.mp4",
     "title": "Title (max 100 characters)",
     "description": "Description… #hashtag",
+    "tags": ["tag 1", "tag 2"],
+    "publish_at": "2026-12-20 19:00",
     "fb_description": "Separate Facebook caption (optional)"
   }
 ]</pre>
-      <p class="muted">Only <code>file</code> is required and it must match the video's file name exactly. The order in the file is the upload order.</p>
+      <p class="muted">Only <code>file</code> is required and it must match the video's file name exactly. The order in the file is the upload order. <code>tags</code> are YouTube tags (if missing, the words of <code>hashtags</code> without #). <code>publish_at</code> is only used with <b>Schedule</b>.</p>
     </details>
 
     <h3><span class="step">2</span>Choose the folder</h3>
@@ -396,9 +435,10 @@ const I18N = {
       <li>Choose the <b>Visibility</b>. <b>Unlisted</b> is recommended so you can review before going public.</li>
       <li>Try one video first with the <span class="k">⬆</span> button on its card.</li>
       <li>If it looks good, tick several videos (or press <b>Select all unposted</b>) and press <b>Bulk upload</b>.</li>
-      <li>The extension opens the upload dialog, fills in the title and description, selects "Not made for kids" and saves. It pauses for a random time between videos. Press <b>■ Stop</b> to stop after the current video.</li>
+      <li>The extension opens the upload dialog, fills in the title, description and tags, selects "Not made for kids" and saves. It pauses for a random time between videos. Press <b>■ Stop</b> to stop after the current video.</li>
     </ol>
     <p class="note">While uploading, don't click into the YouTube Studio tab and don't close it.</p>
+    <p><b>Scheduling:</b> choose <b>Schedule to go public at a set time</b>, set when the first video goes live and the time between videos (24 hours = one a day). Videos upload now, stay Private and go public on time. Times round up to 15 minutes, in your computer's time zone. A video with <code>publish_at</code> in videos.json uses that time. After each video the start time moves to the next slot, so the next batch continues the schedule.</p>
 
     <h3><span class="step">4</span>Upload to Facebook</h3>
     <ol>

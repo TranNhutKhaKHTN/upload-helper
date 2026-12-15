@@ -22,8 +22,9 @@ const norm = (s) => (s || "").trim().toLowerCase();
 // Short label on each card: leading number of the slug ("07-abc" → "07"), else the position in the list.
 const num = (slug) => (/^\d+/.exec(slug) || [String(videos.findIndex((v) => v.slug === slug) + 1)])[0];
 const VIDEO_RE = /\.(mp4|mov|m4v|webm)$/i;
-const PRIVACY = ["UNLISTED", "PRIVATE", "PUBLIC"];
+const PRIVACY = ["UNLISTED", "PRIVATE", "PUBLIC", "SCHEDULE"];
 const privLabel = (p = $("privacy").value) => t("priv_" + p);
+const scheduling = () => platform === "yt" && $("privacy").value === "SCHEDULE";
 const CHUNK = 4 * 1024 * 1024; // bytes per message
 
 // ---------- folder handle persisted in IndexedDB ----------
@@ -178,8 +179,67 @@ function normalize(list) {
     let slug = String(v.slug || base);
     while (seen.has(slug)) slug += "-2";
     seen.add(slug);
-    return { ...v, slug, title: String(v.title || base), description: String(v.description || "") };
+    return { ...v, slug, title: String(v.title || base), description: String(v.description || ""), tags: normTags(v) };
   });
+}
+
+// YouTube tags: "tags" (array or "a, b, c"), else the words of "hashtags" without "#".
+// YouTube allows 500 characters in total: commas count, and a tag with spaces counts its quotes too.
+const TAGS_MAX = 500;
+function normTags(v) {
+  let raw = v.tags;
+  if (raw == null || raw === "") raw = typeof v.hashtags === "string" ? v.hashtags.split(/\s+/) : [];
+  if (typeof raw === "string") raw = raw.split(",");
+  if (!Array.isArray(raw)) return [];
+  const out = [], seen = new Set();
+  let total = 0;
+  for (let tag of raw) {
+    tag = String(tag ?? "").replace(/^#+/, "").replace(/[<>,]/g, "").replace(/\s+/g, " ").trim();
+    if (!tag || seen.has(tag.toLowerCase())) continue;
+    const cost = tag.length + (tag.includes(" ") ? 2 : 0) + (out.length ? 1 : 0);
+    if (total + cost > TAGS_MAX) break;
+    total += cost; seen.add(tag.toLowerCase()); out.push(tag);
+  }
+  return out;
+}
+
+// ---------- scheduling ----------
+// "publish_at" in videos.json wins ("2026-12-20 19:00", local time); other videos take the next free
+// slot from the panel (start time + gap), and the start moves forward after each scheduled upload.
+const QUARTER = 15 * 60 * 1000;
+const roundUp15 = (ms) => Math.ceil(ms / QUARTER) * QUARTER;
+const pad = (n) => String(n).padStart(2, "0");
+const toLocalInput = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const fmtWhen = (ms) => new Date(ms).toLocaleString(LANG === "vi" ? "vi-VN" : "en-GB", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+function parseWhen(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{1,2}):(\d{2})/.exec(String(s || "").trim());
+  if (!m) return NaN;
+  return new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]).getTime();
+}
+function defaultStart() {
+  const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(19, 0, 0, 0);
+  return d.getTime();
+}
+const gapMs = () => Math.max(0.25, +$("schedGap").value || 24) * 3600 * 1000;
+// Throws when the time is unusable; returns ms rounded up to Studio's 15-minute grid.
+function slotFor(v) {
+  const own = v.publish_at != null && v.publish_at !== "";
+  const ms = own ? parseWhen(v.publish_at) : parseWhen($("schedStart").value);
+  if (isNaN(ms)) throw new Error(own ? t("sched_bad_json", { val: v.publish_at }) : t("sched_bad_start"));
+  const at = roundUp15(ms);
+  if (at < Date.now() + 20 * 60 * 1000) throw new Error(t("sched_past", { when: fmtWhen(at) }));
+  return { at, own };
+}
+// After a video took the panel's slot, move the start to the next one.
+function advanceSlot(at) {
+  $("schedStart").value = toLocalInput(at + gapMs());
+  saveSettings(); showSchedule();
+}
+function showSchedule() {
+  $("schedRow").hidden = !scheduling();
+  if (!scheduling()) return;
+  const ms = parseWhen($("schedStart").value);
+  $("schedHint").textContent = isNaN(ms) ? t("sched_bad_start") : t("sched_hint", { when: fmtWhen(roundUp15(ms)) });
 }
 
 // ---------- settings (persisted) ----------
@@ -188,15 +248,23 @@ function applySettings(s) {
   $("privacy").value = PRIVACY.includes(s.privacy) ? s.privacy : "UNLISTED";
   if (s.delayMin) $("delayMin").value = s.delayMin;
   if (s.delayMax) $("delayMax").value = s.delayMax;
+  // a start time already in the past is replaced by tomorrow 19:00
+  const start = parseWhen(s.schedStart);
+  $("schedStart").value = toLocalInput(!isNaN(start) && start > Date.now() ? start : defaultStart());
+  if (s.schedGap) $("schedGap").value = s.schedGap;
 }
 function saveSettings() {
-  return chrome.storage.local.set({ settings: { lang: LANG, privacy: $("privacy").value, delayMin: +$("delayMin").value, delayMax: +$("delayMax").value } });
+  return chrome.storage.local.set({ settings: {
+    lang: LANG, privacy: $("privacy").value, delayMin: +$("delayMin").value, delayMax: +$("delayMax").value,
+    schedStart: $("schedStart").value, schedGap: +$("schedGap").value,
+  } });
 }
 $("privacy").onchange = () => {
   if ($("privacy").value === "PUBLIC" && !confirm(t("public_confirm"))) $("privacy").value = "UNLISTED";
   saveSettings(); showPlatform();
 };
 $("delayMin").onchange = $("delayMax").onchange = saveSettings;
+$("schedStart").onchange = $("schedGap").onchange = () => { saveSettings(); showSchedule(); };
 
 function render() {
   const q = norm($("search").value);
@@ -281,6 +349,7 @@ async function uploadOne(v, tab, autoFinish, log) {
   const st = await send(tab, { type: "status" }).catch(() => null);
   if (!st) throw new Error(t("reload_tab", { site: SITE() }));
   if (st.details) throw new Error(t("dialog_busy"));
+  const sched = scheduling() ? slotFor(v) : null; // fails before anything is sent
   const file = await readVideo(v);
   if (platform === "fb") {
     log(t("fb_opening"));
@@ -298,9 +367,13 @@ async function uploadOne(v, tab, autoFinish, log) {
     await send(tab, { type: "chunk", id, i, n, data: toBase64(bytes.subarray(i * CHUNK, (i + 1) * CHUNK)) });
   }
   log(autoFinish ? t(platform === "fb" ? "finishing_fb" : "finishing_yt") : t("waiting", { site: SITE() }));
-  const r = await send(tab, { type: "upload", id, name: file.name, mime: file.type, video: v, autoFinish, privacy: $("privacy").value });
+  const privacy = sched ? "PRIVATE" : $("privacy").value; // privacy is only used to find the visibility step
+  const r = await send(tab, { type: "upload", id, name: file.name, mime: file.type, video: v, autoFinish, privacy, publishAt: sched?.at ?? null });
   if (!r.ok) throw new Error(r.msg);
-  if (r.finished) await markDone(v);
+  if (r.finished) {
+    await markDone(v);
+    if (sched && !sched.own) advanceSlot(sched.at);
+  }
   return r;
 }
 
@@ -400,6 +473,10 @@ $("batchStart").onclick = async () => {
   if (!(await askPermission())) return batchLog(t("no_perm_upload"), "err");
   const queue = videos.filter((v) => picked.has(v.slug) && !done[v.slug]);
   if (platform === "fb") return fbBulk(queue, tab);
+  if (scheduling()) {
+    // check every time before uploading anything, so a typo in publish_at does not stop the batch halfway
+    try { for (const v of queue) slotFor(v); } catch (e) { return batchLog(e.message, "err"); }
+  }
   const minD = Math.max(10, +$("delayMin").value || 60), maxD = Math.max(minD, +$("delayMax").value || 120);
   batchRunning = true; stopRequested = false; setBusy(true);
   let ok = 0, fail = 0;
@@ -541,6 +618,7 @@ function showPlatform() {
   document.querySelectorAll(".tab").forEach((tab) => tab.classList.toggle("on", tab.dataset.p === platform));
   document.querySelector(".delays").hidden = platform === "fb";
   document.querySelectorAll(".ytonly").forEach((el) => { el.hidden = platform === "fb"; });
+  showSchedule();
   pollState();
 }
 

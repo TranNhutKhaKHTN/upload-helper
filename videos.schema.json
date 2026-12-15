@@ -34,7 +34,27 @@
       },
       "hashtags": {
         "type": "string",
-        "description": "Chỉ để tham khảo, extension KHÔNG tự điền trường này. Muốn có hashtag thì viết thẳng vào title/description."
+        "description": "Nếu không có `tags`, các chữ trong hashtags (bỏ dấu #) được dùng làm thẻ YouTube. Extension KHÔNG chèn trường này vào title/description."
+      },
+      "tags": {
+        "description": "Thẻ (tag) YouTube, điền vào ô Thẻ ở mục “Hiện thêm”. Mảng chuỗi hoặc chuỗi cách nhau bằng dấu phẩy. Tổng tối đa 500 ký tự (tính cả dấu phẩy); phần vượt bị bỏ.",
+        "oneOf": [
+          {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "type": "string"
+          }
+        ]
+      },
+      "publish_at": {
+        "type": "string",
+        "description": "Giờ công khai khi chọn chế độ “Lên lịch” trong thanh bên, theo giờ máy: YYYY-MM-DD HH:mm. Làm tròn lên mốc 15 phút. Bỏ trống thì lấy mốc kế tiếp trong thanh bên.",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}[T ]\\d{1,2}:\\d{2}"
       },
       "fb_description": {
         "type": "string",

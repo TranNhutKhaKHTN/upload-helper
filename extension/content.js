@@ -1,6 +1,6 @@
 // Upload Helper — runs in YouTube Studio, driven by the side panel.
-// It attaches the chosen file, fills the fields and (when "auto finish" is on) saves with the
-// visibility chosen in the panel: Unlisted (default), Private or Public.
+// It attaches the chosen file, fills title / description / tags and (when "auto finish" is on) saves
+// with the visibility chosen in the panel: Unlisted (default), Private, Public, or Scheduled at a time.
 (() => {
   "use strict";
 
@@ -10,7 +10,12 @@
     title: "#title-textarea #textbox",
     description: "#description-textarea #textbox",
     notForKids: 'tp-yt-paper-radio-button[name="VIDEO_MADE_FOR_KIDS_NOT_MFK"]',
+    // "Show more" on the details step reveals the Tags box.
+    moreToggle: "ytcp-video-metadata-editor #toggle-button, ytcp-uploads-details #toggle-button, #toggle-button",
+    tagsInput: "#tags-container input#text-input, ytcp-free-text-chip-bar input#text-input, #tags-container input",
+    tagChip: "#tags-container ytcp-chip, ytcp-free-text-chip-bar ytcp-chip",
   };
+  const MORE_LABELS = ["hiện thêm", "show more", "xem thêm"];
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // offsetParent is null for position:fixed elements (Studio's top bar), so use layout boxes instead.
@@ -46,7 +51,52 @@
     el.blur();
   }
 
-  function fill(video) {
+  // Type into a plain <input> like a user (fires real input events), falling back to the value setter.
+  function typeInto(input, text, replace = true) {
+    input.focus();
+    if (replace) input.select();
+    if (!document.execCommand("insertText", false, text)) {
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+      set.call(input, (replace ? "" : input.value) + text);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  }
+  const pressEnter = (el) => {
+    for (const type of ["keydown", "keypress", "keyup"])
+      el.dispatchEvent(new KeyboardEvent(type, { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true }));
+  };
+
+  function findTagsInput(dlg) {
+    for (const el of dlg.querySelectorAll(SEL.tagsInput)) if (visible(el)) return el;
+    return null;
+  }
+  function findMoreToggle(dlg) {
+    for (const el of dlg.querySelectorAll(SEL.moreToggle)) if (visible(el)) return el;
+    for (const el of dlg.querySelectorAll("ytcp-button, button")) {
+      const txt = (el.innerText || "").trim().toLowerCase();
+      if (visible(el) && MORE_LABELS.includes(txt)) return el;
+    }
+    return null;
+  }
+
+  // Tags live under "Show more". YouTube turns each comma-terminated piece into a chip.
+  async function fillTags(dlg, tags) {
+    let input = findTagsInput(dlg);
+    if (!input) {
+      const more = findMoreToggle(dlg);
+      if (!more) return false;
+      more.click();
+      input = await waitFor(() => findTagsInput(dlg), 5000);
+      if (!input) return false;
+    }
+    const before = dlg.querySelectorAll(SEL.tagChip).length;
+    for (const tag of tags) { typeInto(input, tag + ",", false); await sleep(120); }
+    if (input.value.trim()) { pressEnter(input); await sleep(200); }
+    input.blur();
+    return dlg.querySelectorAll(SEL.tagChip).length > before || !input.value.trim();
+  }
+
+  async function fill(video) {
     const dlg = detailsForm();
     if (!dlg) return { ok: false, msg: t("yt_no_details") };
     const done = [];
@@ -59,9 +109,14 @@
       if (kids.getAttribute("aria-checked") !== "true") kids.click();
       done.push(t("did_kids"));
     }
-    return done.length
-      ? { ok: true, msg: t("yt_filled", { fields: done.join(", ") }) }
-      : { ok: false, msg: t("yt_no_fields") };
+    if (!done.length) return { ok: false, msg: t("yt_no_fields") };
+    const tags = Array.isArray(video.tags) ? video.tags : [];
+    if (tags.length) {
+      await sleep(300);
+      if (await fillTags(dlg, tags)) done.push(t("did_tags", { n: tags.length }));
+      else return { ok: false, msg: t("yt_tags_fail") };
+    }
+    return { ok: true, msg: t("yt_filled", { fields: done.join(", ") }) };
   }
 
   // Open the upload dialog: dashboard "upload" icon if present, else Create → Upload videos.
@@ -124,7 +179,100 @@
   };
   const enabled = (el) => visible(el) && el.getAttribute("aria-disabled") !== "true" && !el.hasAttribute("disabled");
 
-  async function finishWith(privacy = "UNLISTED") {
+  // ---- scheduling (visibility step → Schedule → date + time) ----
+  const SCHED = {
+    toggle: "ytcp-uploads-dialog #second-container-expand-button, ytcp-uploads-dialog #schedule-radio-button",
+    scheduler: "ytcp-uploads-dialog ytcp-visibility-scheduler, ytcp-uploads-dialog #schedule-date-time-container",
+    dateTrigger: "ytcp-uploads-dialog #datepicker-trigger",
+    dateInput: "ytcp-date-picker tp-yt-paper-input input, ytcp-date-picker input",
+    timeInput: "ytcp-uploads-dialog #time-of-day-container input, ytcp-uploads-dialog ytcp-datetime-picker #time-of-day-container input",
+  };
+  const SCHED_LABELS = ["lên lịch", "schedule"];
+  const clean = (s) => (s || "").replace(/[\s\u00a0\u202f]+/g, " ").trim().toLowerCase();
+  const firstVisible = (sel) => [...document.querySelectorAll(sel)].find(visible) || null;
+
+  function findScheduleToggle() {
+    const el = firstVisible(SCHED.toggle);
+    if (el) return el;
+    const review = document.querySelector("ytcp-uploads-dialog ytcp-uploads-review") || dialog();
+    for (const b of review?.querySelectorAll("ytcp-icon-button, tp-yt-paper-radio-button, [role=button], .expand-button") || []) {
+      if (visible(b) && SCHED_LABELS.some((l) => clean(b.innerText || b.getAttribute("aria-label")).startsWith(l))) return b;
+    }
+    return null;
+  }
+
+  // Studio shows dates in the UI language ("Dec 20, 2026", "20 thg 12, 2026", "20/12/2026"…).
+  // Find the formatter that reproduces the date it currently shows, then write ours the same way.
+  function dateFormatter(shown) {
+    const locales = [...new Set([document.documentElement.lang, navigator.language, "vi-VN", "en-US", "en-GB"].filter(Boolean))];
+    const opts = [
+      { month: "short", day: "numeric", year: "numeric" },
+      { month: "long", day: "numeric", year: "numeric" },
+      { day: "2-digit", month: "2-digit", year: "numeric" },
+      { day: "numeric", month: "numeric", year: "numeric" },
+    ];
+    const want = clean(shown);
+    const today = new Date();
+    for (const loc of locales) for (const o of opts) {
+      let f; try { f = new Intl.DateTimeFormat(loc, o); } catch { continue; }
+      for (let d = -2; d <= 60; d++) {
+        const x = new Date(today.getFullYear(), today.getMonth(), today.getDate() + d);
+        if (clean(f.format(x)) === want) return f;
+      }
+    }
+    return null;
+  }
+
+  function timeText(shown, when) {
+    const h = when.getHours(), m = String(when.getMinutes()).padStart(2, "0");
+    const ampm = /(am|pm|sa|ch)\b/i.exec(shown || "");
+    if (!ampm) return `${h}:${m}`;
+    const vi = /sa|ch/i.test(ampm[1]);
+    const lower = ampm[1] === ampm[1].toLowerCase();
+    let suf = h < 12 ? (vi ? "SA" : "AM") : (vi ? "CH" : "PM");
+    if (lower) suf = suf.toLowerCase();
+    return `${h % 12 || 12}:${m} ${suf}`;
+  }
+
+  async function setSchedule(when) {
+    if (!(when instanceof Date) || isNaN(when)) return { ok: false, msg: t("yt_sched_bad") };
+    if (!firstVisible(SCHED.dateTrigger)) {
+      const tog = findScheduleToggle();
+      if (!tog) return { ok: false, msg: t("yt_sched_no_toggle") };
+      tog.click();
+      await sleep(700);
+    }
+    const trigger = await waitFor(() => firstVisible(SCHED.dateTrigger), 5000);
+    if (!trigger) return { ok: false, msg: t("yt_sched_no_toggle") };
+
+    // date
+    trigger.click();
+    const dateIn = await waitFor(() => firstVisible(SCHED.dateInput), 4000);
+    if (!dateIn) return { ok: false, msg: t("yt_sched_date_fail") };
+    const fmt = dateFormatter(dateIn.value) || dateFormatter(trigger.innerText);
+    if (!fmt) return { ok: false, msg: t("yt_sched_date_fmt", { shown: dateIn.value }) };
+    const dateStr = fmt.format(when);
+    typeInto(dateIn, dateStr);
+    pressEnter(dateIn);
+    await sleep(700);
+    if (visible(dateIn)) { pressEnter(dateIn); await sleep(400); }
+    if (clean(trigger.innerText) !== clean(dateStr)) return { ok: false, msg: t("yt_sched_date_fail") + ` (${dateStr} ≠ ${trigger.innerText.trim()})` };
+
+    // time (Studio only takes 15-minute steps; the panel rounds before sending)
+    const timeIn = await waitFor(() => firstVisible(SCHED.timeInput), 4000);
+    if (!timeIn) return { ok: false, msg: t("yt_sched_time_fail") };
+    const timeStr = timeText(timeIn.value, when);
+    typeInto(timeIn, timeStr);
+    pressEnter(timeIn);
+    await sleep(500);
+    timeIn.blur();
+    await sleep(400);
+    if (clean(timeIn.value) !== clean(timeStr)) return { ok: false, msg: t("yt_sched_time_fail") + ` (${timeStr} ≠ ${timeIn.value})` };
+    return { ok: true, label: `${dateStr} ${timeStr}` };
+  }
+
+  // publishAt (ms) → schedule instead of picking a visibility radio.
+  async function finishWith(privacy = "UNLISTED", publishAt = null) {
     if (!PRIVACY.includes(privacy)) privacy = "UNLISTED";
     const label = t("priv_" + privacy);
     // walk forward until the visibility step shows the radio buttons
@@ -136,16 +284,24 @@
     }
     const radio = await waitFor(() => { const r = document.querySelector(NAV.radio(privacy)); return visible(r) ? r : null; }, 8000);
     if (!radio) return { ok: false, msg: t("yt_no_radio", { label }) };
-    radio.click();
-    await sleep(600);
-    if (radio.getAttribute("aria-checked") !== "true") return { ok: false, msg: t("yt_radio_fail", { label }) };
+    let saved;
+    if (publishAt) {
+      const s = await setSchedule(new Date(publishAt));
+      if (!s.ok) return s;
+      saved = t("yt_scheduled", { when: s.label });
+    } else {
+      radio.click();
+      await sleep(600);
+      if (radio.getAttribute("aria-checked") !== "true") return { ok: false, msg: t("yt_radio_fail", { label }) };
+      saved = t("yt_saved", { label });
+    }
     const done = await waitFor(() => { const b = document.querySelector(NAV.done); return enabled(b) ? b : null; }, 30000);
     if (!done) return { ok: false, msg: t("yt_done_fail") };
     done.click();
     // close the follow-up dialog (share link / still processing) so the next upload can start
     const closeBtn = await waitFor(() => { const b = document.querySelector(NAV.close); return visible(b) ? b : null; }, 20000);
     if (closeBtn) { closeBtn.click(); await sleep(500); }
-    return { ok: true, msg: t("yt_saved", { label }) };
+    return { ok: true, msg: saved };
   }
 
   // ---- receiving the file from the side panel in base64 chunks ----
@@ -158,7 +314,7 @@
     return out;
   }
 
-  async function uploadAndFill({ id, name, mime, video, autoFinish, privacy }) {
+  async function uploadAndFill({ id, name, mime, video, autoFinish, privacy, publishAt }) {
     const parts = incoming[id];
     delete incoming[id];
     if (!parts || parts.some((p) => p === undefined)) return { ok: false, msg: t("file_incomplete") };
@@ -176,20 +332,22 @@
     for (let i = 0; i < 60 && !detailsForm(); i++) await sleep(500);
     if (!detailsForm()) return { ok: false, msg: t("yt_no_details_after") };
     await sleep(1500);
-    const r = fill(video);
+    const r = await fill(video);
     if (!r.ok) return r;
     if (!autoFinish) { r.msg = t("uploaded_prefix", { name }) + r.msg; return r; }
     await sleep(800);
-    const f = await finishWith(privacy);
+    const f = await finishWith(privacy, publishAt);
     return { ok: f.ok, finished: f.ok, msg: t(f.ok ? "ok_prefix" : "partial_prefix", { name }) + f.msg };
   }
 
   // Text snapshot of the upload dialog / header for debugging selectors (pasted to an AI assistant).
   function dump() {
     const root = dialog() || document.querySelector("ytcp-header") || document.body;
-    const lines = [`URL: ${location.href}`, `Dialog: ${!!dialog()} · Details: ${!!detailsForm()}`];
-    const sel = "button, ytcp-button, tp-yt-paper-item, tp-yt-paper-radio-button, input, [contenteditable=true], [role=button], [role=radio]";
-    for (const el of root.querySelectorAll(sel)) {
+    const picker = firstVisible("ytcp-date-picker"); // the schedule calendar is mounted outside the dialog
+    const lines = [`URL: ${location.href}`, `Dialog: ${!!dialog()} · Details: ${!!detailsForm()} · DatePicker: ${!!picker}`];
+    const sel = "button, ytcp-button, ytcp-icon-button, ytcp-dropdown-trigger, ytcp-chip, tp-yt-paper-item, tp-yt-paper-radio-button, input, [contenteditable=true], [role=button], [role=radio]";
+    const els = [...root.querySelectorAll(sel), ...(picker ? picker.querySelectorAll(sel) : [])];
+    for (const el of els) {
       if (!visible(el)) continue;
       const attrs = ["id", "name", "aria-label", "aria-checked", "aria-disabled", "type"]
         .map((a) => el.getAttribute(a) && `${a}="${el.getAttribute(a)}"`).filter(Boolean).join(" ");
@@ -216,8 +374,8 @@
         uploadAndFill(msg).then(reply);
         return true; // async reply
       case "fill":
-        reply(fill(msg.video));
-        return;
+        fill(msg.video).then(reply);
+        return true; // async reply
       case "dump":
         reply({ ok: true, text: dump() });
         return;
