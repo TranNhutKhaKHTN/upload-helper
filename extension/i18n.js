@@ -21,7 +21,7 @@ const I18N = {
     priv_PRIVATE: "Riêng tư",
     priv_PUBLIC: "Công khai",
     priv_SCHEDULE: "Lên lịch",
-    priv_SCHEDULE_opt: "Lên lịch công khai theo giờ hẹn",
+    priv_SCHEDULE_opt: "Lên lịch",
     sched_start_label: "Video đầu đăng lúc",
     sched_gap_label: "Các video cách nhau",
     hours: "giờ",
@@ -40,6 +40,7 @@ const I18N = {
     up_title: "Đăng riêng video này",
     up_done_title: "Đã đăng — bấm ↺ để reset trước khi đăng lại",
     rs_title: "Reset: bỏ đánh dấu đã đăng để đăng lại",
+    mk_title: "Đánh dấu đã đăng (khi bạn tự đăng/lên lịch trên trang), đăng hàng loạt sẽ bỏ qua video này",
     progress: "{done}/{total} đã đăng",
     picked: "Đã chọn {n} video",
     pick_hint: "Tích chọn video để đăng hàng loạt",
@@ -90,6 +91,10 @@ const I18N = {
     reset_confirm: "Reset “{title}”?\nVideo sẽ được coi là CHƯA đăng trên {where} để bạn đăng lại.\n(Bản đã đăng sai trên {where} bạn tự xoá nếu cần.)",
     reset_done: "Đã reset {slug} — có thể đăng lại.",
     reset_log: "Reset {slug} trên {where}.",
+    mark_done: "Đã đánh dấu {slug} là đã đăng trên {where}.",
+    mark_log: "Đánh dấu tay {slug} đã đăng trên {where}.",
+    log_show: "Xem toàn bộ nhật ký",
+    log_hide: "Thu gọn nhật ký",
     resting: "Nghỉ {s}s trước video tiếp theo…",
     stopping: "Sẽ dừng sau khi xong video đang chạy…",
     batch_begin: "Bắt đầu đăng {n} video lên {where}.",
@@ -215,7 +220,7 @@ const I18N = {
       <li>Extension tự mở hộp thoại tải lên, điền tiêu đề, mô tả và tag, chọn "Không dành cho trẻ em" rồi lưu. Giữa hai video có một khoảng nghỉ ngẫu nhiên. Bấm <b>■ Dừng</b> nếu muốn dừng sau video đang chạy.</li>
     </ol>
     <p class="note">Trong lúc extension đang đăng, đừng bấm vào tab YouTube Studio và đừng đóng tab đó.</p>
-    <p><b>Lên lịch đăng:</b> chọn <b>Lên lịch công khai theo giờ hẹn</b>, đặt giờ đăng video đầu và khoảng cách giữa các video (ví dụ 24 giờ = mỗi ngày 1 video). Video được tải lên ngay, để Riêng tư và tự công khai đúng giờ. Giờ được làm tròn lên mốc 15 phút, theo giờ của máy. Video có <code>publish_at</code> trong videos.json dùng giờ đó. Sau mỗi video, giờ bắt đầu tự lùi sang mốc kế tiếp, nên lần đăng sau sẽ nối tiếp lịch.</p>
+    <p><b>Lên lịch đăng:</b> chọn <b>Lên lịch</b>, đặt giờ đăng video đầu và khoảng cách giữa các video (ví dụ 24 giờ = mỗi ngày 1 video). Video được tải lên ngay, để Riêng tư và tự công khai đúng giờ. Giờ được làm tròn lên mốc 15 phút, theo giờ của máy. Video có <code>publish_at</code> trong videos.json dùng giờ đó. Sau mỗi video, giờ bắt đầu tự lùi sang mốc kế tiếp, nên lần đăng sau sẽ nối tiếp lịch.</p>
 
     <h3><span class="step">4</span>Đăng lên Facebook</h3>
     <ol>
@@ -229,6 +234,7 @@ const I18N = {
     <h3><span class="step">5</span>Ý nghĩa các nút</h3>
     <table>
       <tr><td><span class="k">⬆</span></td><td>Đăng riêng video này</td></tr>
+      <tr><td><span class="k">✓</span></td><td>Đánh dấu "đã đăng" khi bạn tự đăng hoặc tự lên lịch video trên trang</td></tr>
       <tr><td><span class="k">↺</span></td><td>Bỏ đánh dấu "đã đăng" để đăng lại</td></tr>
       <tr><td><b>x/y đã đăng</b></td><td>Số video đã đăng trên nền tảng đang chọn. YouTube và Facebook được tính riêng.</td></tr>
       <tr><td><b>Ẩn video đã đăng</b></td><td>Chỉ hiện những video còn lại</td></tr>
@@ -268,7 +274,7 @@ const I18N = {
     priv_PRIVATE: "Private",
     priv_PUBLIC: "Public",
     priv_SCHEDULE: "Scheduled",
-    priv_SCHEDULE_opt: "Schedule to go public at a set time",
+    priv_SCHEDULE_opt: "Schedule",
     sched_start_label: "First video goes live",
     sched_gap_label: "Time between videos",
     hours: "hours",
@@ -287,6 +293,7 @@ const I18N = {
     up_title: "Upload this video only",
     up_done_title: "Already posted — press ↺ to reset before posting again",
     rs_title: "Reset: mark as not posted so you can post it again",
+    mk_title: "Mark as posted (when you posted or scheduled it yourself); bulk upload will skip it",
     progress: "{done}/{total} posted",
     picked: "{n} video(s) selected",
     pick_hint: "Tick videos to bulk upload",
@@ -333,6 +340,10 @@ const I18N = {
     reset_confirm: "Reset “{title}”?\nThe video will be treated as NOT posted on {where} so you can post it again.\n(Delete the wrong post on {where} yourself if needed.)",
     reset_done: "Reset {slug} — it can be posted again.",
     reset_log: "Reset {slug} on {where}.",
+    mark_done: "Marked {slug} as posted on {where}.",
+    mark_log: "Marked {slug} as posted on {where} by hand.",
+    log_show: "Show the full log",
+    log_hide: "Collapse the log",
     resting: "Pausing {s}s before the next video…",
     stopping: "Will stop after the current video finishes…",
     batch_begin: "Uploading {n} video(s) to {where}.",
@@ -453,7 +464,7 @@ const I18N = {
       <li>The extension opens the upload dialog, fills in the title, description and tags, selects "Not made for kids" and saves. It pauses for a random time between videos. Press <b>■ Stop</b> to stop after the current video.</li>
     </ol>
     <p class="note">While uploading, don't click into the YouTube Studio tab and don't close it.</p>
-    <p><b>Scheduling:</b> choose <b>Schedule to go public at a set time</b>, set when the first video goes live and the time between videos (24 hours = one a day). Videos upload now, stay Private and go public on time. Times round up to 15 minutes, in your computer's time zone. A video with <code>publish_at</code> in videos.json uses that time. After each video the start time moves to the next slot, so the next batch continues the schedule.</p>
+    <p><b>Scheduling:</b> choose <b>Schedule</b>, set when the first video goes live and the time between videos (24 hours = one a day). Videos upload now, stay Private and go public on time. Times round up to 15 minutes, in your computer's time zone. A video with <code>publish_at</code> in videos.json uses that time. After each video the start time moves to the next slot, so the next batch continues the schedule.</p>
 
     <h3><span class="step">4</span>Upload to Facebook</h3>
     <ol>
@@ -467,6 +478,7 @@ const I18N = {
     <h3><span class="step">5</span>What the buttons do</h3>
     <table>
       <tr><td><span class="k">⬆</span></td><td>Upload this video only</td></tr>
+      <tr><td><span class="k">✓</span></td><td>Mark as posted when you posted or scheduled it yourself</td></tr>
       <tr><td><span class="k">↺</span></td><td>Mark as not posted so you can post it again</td></tr>
       <tr><td><b>x/y posted</b></td><td>Videos posted on the current platform. YouTube and Facebook are counted separately.</td></tr>
       <tr><td><b>Hide posted videos</b></td><td>Show only the remaining videos</td></tr>

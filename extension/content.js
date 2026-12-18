@@ -62,8 +62,12 @@
     }
   }
   const pressEnter = (el) => {
-    for (const type of ["keydown", "keypress", "keyup"])
-      el.dispatchEvent(new KeyboardEvent(type, { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true }));
+    for (const type of ["keydown", "keypress", "keyup"]) {
+      const ev = new KeyboardEvent(type, { key: "Enter", code: "Enter", keyCode: 13, which: 13, charCode: type === "keypress" ? 13 : 0, bubbles: true, cancelable: true, composed: true });
+      // older handlers read keyCode/which, which the constructor may leave at 0
+      for (const k of ["keyCode", "which"]) if (ev[k] !== 13) Object.defineProperty(ev, k, { get: () => 13 });
+      el.dispatchEvent(ev);
+    }
   };
 
   function findTagsInput(dlg) {
@@ -175,6 +179,8 @@
     next: "ytcp-uploads-dialog #next-button",
     done: "ytcp-uploads-dialog #done-button",
     radio: (p) => `ytcp-uploads-dialog tp-yt-paper-radio-button[name="${p}"]`,
+    // newer Studio folds "Save or publish" (the radios) under an expand button on the Visibility step
+    saveToggle: "ytcp-uploads-dialog #first-container-expand-button",
     close: "ytcp-video-share-dialog #close-button, ytcp-uploads-still-processing-dialog #close-button, ytcp-prechecks-warning-dialog #primary-action-button",
   };
   const enabled = (el) => visible(el) && el.getAttribute("aria-disabled") !== "true" && !el.hasAttribute("disabled");
@@ -184,6 +190,8 @@
     toggle: "ytcp-uploads-dialog #second-container-expand-button, ytcp-uploads-dialog #schedule-radio-button",
     scheduler: "ytcp-uploads-dialog ytcp-visibility-scheduler, ytcp-uploads-dialog #schedule-date-time-container",
     dateTrigger: "ytcp-uploads-dialog #datepicker-trigger",
+    // newer Studio: the date box is an id-less dropdown trigger showing the date ("20 thg 12, 2026")
+    anyTrigger: "ytcp-uploads-dialog ytcp-datetime-picker ytcp-dropdown-trigger, ytcp-uploads-dialog ytcp-visibility-scheduler ytcp-dropdown-trigger, ytcp-uploads-dialog ytcp-dropdown-trigger",
     dateInput: "ytcp-date-picker tp-yt-paper-input input, ytcp-date-picker input",
     timeInput: "ytcp-uploads-dialog #time-of-day-container input, ytcp-uploads-dialog ytcp-datetime-picker #time-of-day-container input",
   };
@@ -226,7 +234,8 @@
   function timeText(shown, when) {
     const h = when.getHours(), m = String(when.getMinutes()).padStart(2, "0");
     const ampm = /(am|pm|sa|ch)\b/i.exec(shown || "");
-    if (!ampm) return `${h}:${m}`;
+    // 24-hour box: Studio writes "07:00" (it starts as "00:00"); "7:00" leaves the time invalid
+    if (!ampm) return `${String(h).padStart(2, "0")}:${m}`;
     const vi = /sa|ch/i.test(ampm[1]);
     const lower = ampm[1] === ampm[1].toLowerCase();
     let suf = h < 12 ? (vi ? "SA" : "AM") : (vi ? "CH" : "PM");
@@ -234,62 +243,186 @@
     return `${h % 12 || 12}:${m} ${suf}`;
   }
 
+  function findDateTrigger() {
+    const el = firstVisible(SCHED.dateTrigger);
+    if (el) return el;
+    return [...document.querySelectorAll(SCHED.anyTrigger)].find((t) => visible(t) && dateFormatter(t.innerText)) || null;
+  }
+
+  // The time box sits next to the date box; newer Studio dropped the #time-of-day-container id.
+  function findTimeInput(trigger) {
+    const el = firstVisible(SCHED.timeInput);
+    if (el) return el;
+    for (let p = trigger?.parentElement, i = 0; p && i < 6; p = p.parentElement, i++) {
+      const hit = [...p.querySelectorAll("input")].find((x) => visible(x) && !trigger.contains(x) && !x.closest("ytcp-date-picker") && x.type !== "file");
+      if (hit) return hit;
+    }
+    return null;
+  }
+
+  // Close the date picker the way a person does: click an empty, non-interactive spot of the upload
+  // dialog (a heading), outside the calendar. Studio commits the typed date when the picker closes.
+  const INTERACTIVE = "button, a, input, textarea, [role=button], [role=radio], [role=option], [contenteditable=true], " +
+    "ytcp-button, ytcp-icon-button, ytcp-dropdown-trigger, tp-yt-paper-radio-button, ytcp-date-picker, ytcp-datetime-picker, ytcp-visibility-scheduler";
+  function findNeutralSpot() {
+    const d = dialog();
+    if (!d) return null;
+    const ok = (el) => visible(el) && !el.closest(INTERACTIVE) && !el.querySelector(INTERACTIVE) && (el.innerText || "").trim();
+    const named = [...d.querySelectorAll("h1, h2, h3, #dialog-title, .title, [class*=title], [class*=header]")].find(ok);
+    if (named) return named;
+    return [...d.querySelectorAll("div, span, p")].find((el) => el.children.length === 0 && ok(el)) || null;
+  }
+  function clickOutside(input) {
+    input.blur();
+    input.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    const spot = findNeutralSpot();
+    if (!spot) return false;
+    clickAt(spot);
+    return true;
+  }
+  // A full mouse click (pointer + mouse events) on an element, like a real click there.
+  function clickAt(el) {
+    const r = el.getBoundingClientRect();
+    const at = { bubbles: true, cancelable: true, composed: true, view: window, clientX: r.left + Math.min(8, r.width / 2), clientY: r.top + r.height / 2, button: 0 };
+    for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"])
+      el.dispatchEvent(type.startsWith("pointer") ? new PointerEvent(type, { ...at, pointerType: "mouse", isPrimary: true }) : new MouseEvent(type, at));
+  }
+
   async function setSchedule(when) {
     if (!(when instanceof Date) || isNaN(when)) return { ok: false, msg: t("yt_sched_bad") };
-    if (!firstVisible(SCHED.dateTrigger)) {
+    if (!findDateTrigger()) {
       const tog = findScheduleToggle();
       if (!tog) return { ok: false, msg: t("yt_sched_no_toggle") };
       tog.click();
       await sleep(700);
     }
-    const trigger = await waitFor(() => firstVisible(SCHED.dateTrigger), 5000);
+    const trigger = await waitFor(findDateTrigger, 5000);
     if (!trigger) return { ok: false, msg: t("yt_sched_no_toggle") };
 
-    // date
+    // Date first (a time typed while the box still shows today can be in the past, and Studio then
+    // flags "pick a time in the future"). Type the date, then click into the time box, outside the
+    // calendar, so the picker closes and Studio commits it, as a person would.
+    const timeIn = await waitFor(() => findTimeInput(trigger), 4000);
+    if (!timeIn) return { ok: false, msg: t("yt_sched_time_fail") };
     trigger.click();
     const dateIn = await waitFor(() => firstVisible(SCHED.dateInput), 4000);
     if (!dateIn) return { ok: false, msg: t("yt_sched_date_fail") };
     const fmt = dateFormatter(dateIn.value) || dateFormatter(trigger.innerText);
     if (!fmt) return { ok: false, msg: t("yt_sched_date_fmt", { shown: dateIn.value }) };
     const dateStr = fmt.format(when);
+    const dateOk = () => clean(trigger.innerText) === clean(dateStr);
     typeInto(dateIn, dateStr);
+    dateIn.dispatchEvent(new Event("change", { bubbles: true }));
     pressEnter(dateIn);
-    await sleep(700);
-    if (visible(dateIn)) { pressEnter(dateIn); await sleep(400); }
-    if (clean(trigger.innerText) !== clean(dateStr)) return { ok: false, msg: t("yt_sched_date_fail") + ` (${dateStr} ≠ ${trigger.innerText.trim()})` };
-
-    // time (Studio only takes 15-minute steps; the panel rounds before sending)
-    const timeIn = await waitFor(() => firstVisible(SCHED.timeInput), 4000);
-    if (!timeIn) return { ok: false, msg: t("yt_sched_time_fail") };
-    const timeStr = timeText(timeIn.value, when);
-    typeInto(timeIn, timeStr);
-    pressEnter(timeIn);
     await sleep(500);
-    timeIn.blur();
-    await sleep(400);
-    if (clean(timeIn.value) !== clean(timeStr)) return { ok: false, msg: t("yt_sched_time_fail") + ` (${timeStr} ≠ ${timeIn.value})` };
-    return { ok: true, label: `${dateStr} ${timeStr}` };
+    const pickerOpen = () => !!firstVisible(SCHED.dateInput);
+    if (pickerOpen() || !dateOk()) {
+      // a synthetic click does not move focus, so move it by hand: the date box blurs and commits
+      clickAt(timeIn);
+      dateIn.dispatchEvent(new Event("change", { bubbles: true }));
+      dateIn.blur();
+      dateIn.dispatchEvent(new FocusEvent("focusout", { bubbles: true, composed: true, relatedTarget: timeIn }));
+      timeIn.focus();
+      await sleep(700);
+    }
+    if (pickerOpen()) { clickOutside(dateIn); await sleep(600); }
+    if (!dateOk()) return { ok: false, msg: t("yt_sched_date_fail") + ` (${dateStr} ≠ ${trigger.innerText.trim()})` };
+
+    // then the time: Studio's time box is a dropdown of 15-minute steps (the panel rounds before
+    // sending). Pick the matching entry from that list, as a person does; type it only if no list opens.
+    const want = when.getHours() * 60 + when.getMinutes();
+    const timeOk = () => minutesOf(timeIn.value) === want;
+    let how = await pickTimeFromList(timeIn, want);
+    if (!timeOk()) {
+      const timeStr = timeText(timeIn.value, when);
+      typeInto(timeIn, timeStr);
+      pressEnter(timeIn);
+      await sleep(500);
+      timeIn.blur();
+      await sleep(400);
+      how = "typed";
+    }
+    if (!timeOk()) return { ok: false, msg: t("yt_sched_time_fail") + ` (${timeText("", when)} ≠ ${timeIn.value})` };
+    const warn = schedWarning();
+    if (warn) return { ok: false, msg: t("yt_sched_time_fail") + ` (${warn})` };
+    return { ok: true, label: `${dateStr} ${timeIn.value.trim()}`, how };
+  }
+
+  // "07:30", "7:30", "7:30 SA", "7:30 PM" → minutes since midnight (NaN if not a time).
+  function minutesOf(text) {
+    const m = /(\d{1,2})[:.](\d{2})\s*(am|pm|sa|ch)?/i.exec(text || "");
+    if (!m) return NaN;
+    let h = +m[1] % 24;
+    const suf = (m[3] || "").toLowerCase();
+    if (suf) { h %= 12; if (suf === "pm" || suf === "ch") h += 12; }
+    return h * 60 + +m[2];
+  }
+
+  // Open the time dropdown and click the entry for `want` minutes. Returns "list" when it clicked one.
+  async function pickTimeFromList(timeIn, want) {
+    const OPTS = "tp-yt-paper-item, [role=option]"; // not li: the dialog shows durations like "0:45"
+    const findOpt = () => [...document.querySelectorAll(OPTS)].find((el) =>
+      visible(el) && el !== timeIn && !el.contains(timeIn) && (el.innerText || "").trim().length < 20 && minutesOf(el.innerText) === want);
+    let opt = findOpt();
+    if (!opt) {
+      clickAt(timeIn);
+      timeIn.focus();
+      timeIn.click();
+      opt = await waitFor(findOpt, 2500);
+    }
+    if (!opt) {
+      // the list may only render entries near the current one: scroll it through once
+      const list = [...document.querySelectorAll(OPTS)].find((el) => visible(el) && minutesOf(el.innerText) >= 0)?.parentElement;
+      for (let y = 0; list && !opt && y <= list.scrollHeight; y += Math.max(100, list.clientHeight - 40)) {
+        list.scrollTop = y;
+        await sleep(120);
+        opt = findOpt();
+      }
+    }
+    if (!opt) return "";
+    opt.scrollIntoView({ block: "center" });
+    await sleep(150);
+    clickAt(opt);
+    if (opt.isConnected && visible(opt)) opt.click();
+    await sleep(600);
+    return "list";
+  }
+
+  // Studio's red note under the date/time boxes, e.g. "Hãy chọn thời điểm trong tương lai".
+  function schedWarning() {
+    const d = dialog();
+    if (!d) return "";
+    const hit = [...d.querySelectorAll("*")].find((el) => el.children.length === 0 && visible(el) &&
+      /tương lai|in the future|future time/i.test(el.textContent || "") && (el.textContent || "").length < 120);
+    return hit ? hit.textContent.trim() : "";
   }
 
   // publishAt (ms) → schedule instead of picking a visibility radio.
   async function finishWith(privacy = "UNLISTED", publishAt = null) {
     if (!PRIVACY.includes(privacy)) privacy = "UNLISTED";
     const label = t("priv_" + privacy);
-    // walk forward until the visibility step shows the radio buttons
-    for (let i = 0; i < 5 && !visible(document.querySelector(NAV.radio(privacy))); i++) {
+    // walk forward to the Visibility step (the last one: Done/Save/Schedule shows instead of Next).
+    // Don't wait for the radios here: newer Studio keeps them folded away on that step.
+    const atLastStep = () => visible(document.querySelector(NAV.radio(privacy))) || visible(document.querySelector(NAV.done));
+    for (let i = 0; i < 5 && !atLastStep(); i++) {
       const next = await waitFor(() => { const b = document.querySelector(NAV.next); return enabled(b) ? b : null; }, 15000);
       if (!next) return { ok: false, msg: t("yt_next_fail") };
       next.click();
       await sleep(900);
     }
-    const radio = await waitFor(() => { const r = document.querySelector(NAV.radio(privacy)); return visible(r) ? r : null; }, 8000);
-    if (!radio) return { ok: false, msg: t("yt_no_radio", { label }) };
     let saved;
     if (publishAt) {
       const s = await setSchedule(new Date(publishAt));
       if (!s.ok) return s;
       saved = t("yt_scheduled", { when: s.label });
     } else {
+      const findRadio = () => { const r = document.querySelector(NAV.radio(privacy)); return visible(r) ? r : null; };
+      if (!findRadio()) {
+        const tog = firstVisible(NAV.saveToggle);
+        if (tog) { tog.click(); await sleep(600); }
+      }
+      const radio = await waitFor(findRadio, 8000);
+      if (!radio) return { ok: false, msg: t("yt_no_radio", { label }) };
       radio.click();
       await sleep(600);
       if (radio.getAttribute("aria-checked") !== "true") return { ok: false, msg: t("yt_radio_fail", { label }) };
@@ -349,11 +482,19 @@
     const els = [...root.querySelectorAll(sel), ...(picker ? picker.querySelectorAll(sel) : [])];
     for (const el of els) {
       if (!visible(el)) continue;
-      const attrs = ["id", "name", "aria-label", "aria-checked", "aria-disabled", "type"]
+      const attrs = ["id", "name", "aria-label", "aria-checked", "aria-disabled", "type", "aria-expanded"]
         .map((a) => el.getAttribute(a) && `${a}="${el.getAttribute(a)}"`).filter(Boolean).join(" ");
-      const txt = (el.innerText || "").trim().replace(/\s+/g, " ").slice(0, 60);
+      const txt = (el.tagName === "INPUT" ? `value="${el.value}"` : (el.innerText || "").trim()).replace(/\s+/g, " ").slice(0, 60);
       lines.push(`<${el.tagName.toLowerCase()} ${attrs}> ${txt}`);
       if (lines.length > 250) break;
+    }
+    // time dropdown entries (often mounted outside the dialog)
+    const times = [...document.querySelectorAll("tp-yt-paper-item, [role=option]")].filter((el) => visible(el) && !root.contains(el) && /\d:\d\d/.test(el.innerText || ""));
+    if (times.length) lines.push(`Times: ` + times.slice(0, 4).map((el) => `<${el.tagName.toLowerCase()}${el.getAttribute("role") ? ` role="${el.getAttribute("role")}"` : ""}> ${el.innerText.trim()}`).join(" · ") + ` … (${times.length})`);
+    // calendar day cells: leaf elements with a day number, with their tag and class, to fix day picking
+    if (picker) {
+      const days = [...picker.querySelectorAll("*")].filter((el) => el.children.length === 0 && visible(el) && /^\d{1,2}$/.test((el.textContent || "").trim()));
+      if (days.length) lines.push(`Days: ` + days.slice(0, 6).map((el) => `<${el.tagName.toLowerCase()} class="${el.className}"${el.getAttribute("aria-disabled") ? ` aria-disabled="${el.getAttribute("aria-disabled")}"` : ""}> ${el.textContent.trim()}`).join(" · ") + ` … (${days.length})`);
     }
     return lines.join("\n");
   }

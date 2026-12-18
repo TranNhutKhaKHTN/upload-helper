@@ -34,11 +34,16 @@ footer{display:flex;justify-content:space-between;padding:8px 12px;border-top:1p
 .primary:disabled{opacity:.6;cursor:wait}
 .folder{padding:6px 8px;border:1px dashed var(--line);border-radius:6px}
 .auto{color:var(--muted)}
-#batch{border-top:1px solid var(--line);padding:10px 12px;display:grid;gap:6px}
+#batch{border-top:1px solid var(--line);padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
 .pick{margin:2px 0 0;flex:none}
 .delays input{width:54px;padding:3px 5px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:4px}
 .grow{flex:1}
-#batchLog{max-height:110px;overflow:auto;font-size:12px}
+#logWrap{display:flex;gap:6px;align-items:flex-start;min-width:0;max-width:100%}
+#batchLog{flex:1;min-width:0;max-height:110px;overflow:auto;font-size:12px}
+#batchLog.collapsed{overflow:hidden}
+#batchLog.collapsed .blog:not(:first-child){display:none}
+#batchLog.collapsed .blog{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#logToggle{width:20px;height:20px;font-size:11px}
 .blog{padding:2px 0;color:var(--muted)}.blog.ok{color:var(--ok)}.blog.err{color:var(--err)}
 .tabs{display:flex;gap:4px;padding:3px;border-radius:8px;background:var(--panel)}
 .tab{flex:1;padding:5px;border:0;border-radius:6px;background:transparent;color:var(--muted);font-weight:600}

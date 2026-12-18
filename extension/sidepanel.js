@@ -277,7 +277,7 @@ function render() {
     const el = document.createElement("div");
     el.className = "item" + (v.slug === selected && busy ? " working" : "") + (done[v.slug] ? " done" : "");
     el.innerHTML = `<input type="checkbox" class="pick"><span class="num"></span><span class="t"></span>` +
-      `<span class="acts"><button class="ibtn up">⬆</button><button class="ibtn rs">↺</button></span>`;
+      `<span class="acts"><button class="ibtn up">⬆</button><button class="ibtn mk">✓</button><button class="ibtn rs">↺</button></span>`;
     const cb = el.querySelector(".pick");
     cb.checked = picked.has(v.slug);
     cb.disabled = !!done[v.slug] || batchRunning;
@@ -287,13 +287,16 @@ function render() {
     el.querySelector(".num").textContent = num(v.slug);
     el.querySelector(".t").textContent = (platform === "fb" && v.fb_product_link ? "🛒 " : "") + v.title;
     el.title = v.file || v.slug;
-    const up = el.querySelector(".up"), rs = el.querySelector(".rs");
+    const up = el.querySelector(".up"), mk = el.querySelector(".mk"), rs = el.querySelector(".rs");
     up.disabled = busy || !!done[v.slug];
     up.title = done[v.slug] ? t("up_done_title") : t("up_title");
     rs.title = t("rs_title");
+    mk.title = t("mk_title");
+    mk.disabled = busy || batchRunning || !!done[v.slug];
     rs.disabled = busy || !done[v.slug];
     up.onclick = (e) => { e.stopPropagation(); uploadSingle(v); };
     rs.onclick = (e) => { e.stopPropagation(); resetOne(v); };
+    mk.onclick = (e) => { e.stopPropagation(); markOne(v); };
     list.appendChild(el);
   }
   $("progress").textContent = t("progress", { done: videos.filter((v) => done[v.slug]).length, total: videos.length });
@@ -437,6 +440,18 @@ async function resetOne(v) {
   render();
 }
 
+// Per-card ✓: mark as posted by hand (e.g. finished or scheduled yourself in Studio) so batches skip it.
+async function markOne(v) {
+  if (busy || batchRunning || done[v.slug]) return;
+  const where = platform === "fb" ? "Facebook" : "YouTube";
+  done[v.slug] = true;
+  picked.delete(v.slug);
+  await chrome.storage.local.set({ [doneKey()]: done });
+  setStatus(t("mark_done", { slug: v.slug, where }), "ok");
+  batchLog(t("mark_log", { slug: v.slug, where }));
+  render();
+}
+
 // ---------- batch ----------
 
 function batchLog(msg, kind = "") {
@@ -444,7 +459,17 @@ function batchLog(msg, kind = "") {
   li.className = "blog " + kind;
   li.textContent = new Date().toLocaleTimeString(LANG === "vi" ? "vi-VN" : "en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + "  " + msg;
   $("batchLog").prepend(li);
+  $("logWrap").hidden = false;
+  setLogOpen(kind === "err" || !$("batchLog").classList.contains("collapsed")); // errors open the full log
 }
+// The log shows only its newest line until opened with ▾.
+function setLogOpen(open) {
+  $("batchLog").classList.toggle("collapsed", !open);
+  $("logToggle").textContent = open ? "▴" : "▾";
+  $("logToggle").title = t(open ? "log_hide" : "log_show");
+  $("logToggle").setAttribute("aria-expanded", String(open));
+}
+$("logToggle").onclick = () => setLogOpen($("batchLog").classList.contains("collapsed"));
 function updatePicked() {
   $("pickedCount").textContent = picked.size ? t("picked", { n: picked.size }) : t("pick_hint");
   $("batchStart").disabled = busy || !picked.size;
